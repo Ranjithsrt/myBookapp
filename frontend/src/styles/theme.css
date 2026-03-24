@@ -1,0 +1,17 @@
+:root {
+  --background: 0 0% 98%;
+  --foreground: 0 0% 8%;
+  --card: 0 0% 100%;
+  --border: 0 0% 87%;
+  --primary: 0 0% 8%;
+  --muted: 0 0% 92%;
+}
+
+.dark {
+  --background: 0 0% 6%;
+  --foreground: 0 0% 98%;
+  --card: 0 0% 10%;
+  --border: 0 0% 23%;
+  --primary: 0 0% 98%;
+  --muted: 0 0% 16%;
+}

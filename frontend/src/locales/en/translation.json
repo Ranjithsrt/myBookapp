@@ -1,0 +1,14 @@
+{
+  "nav": {"home":"Home","books":"Books","favorites":"Favorites","cart":"Cart","settings":"Settings","admin":"Admin"},
+  "auth": {"login":"Sign In","register":"Register","forgot":"Forgot Password","reset":"Reset Password"},
+  "home": {"title":"Discover your next favorite book"},
+  "filters": {"title":"Filters","clear":"Clear All Filters"},
+  "bookDetail": {"reviews":"Customer Reviews"},
+  "cart": {"title":"Shopping Cart","empty":"Your cart is empty"},
+  "checkout": {"title":"Checkout"},
+  "payment": {"success":"Payment Successful","failed":"Payment Failed"},
+  "settings": {"title":"Settings"},
+  "admin": {"title":"Admin Dashboard"},
+  "errors": {"notFound":"Page not found"},
+  "toast": {"success":"Success","error":"Something went wrong"}
+}

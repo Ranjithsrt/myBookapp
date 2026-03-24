@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 8px;
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #0a0a0a;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: bold;
+            color: #0a0a0a;
+        }
+
+        .content {
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .greeting {
+            font-size: 18px;
+            color: #0a0a0a;
+            margin-bottom: 15px;
+        }
+
+        .otp-box {
+            background: #f0f0f0;
+            border: 2px solid #0a0a0a;
+            padding: 20px;
+            margin: 30px 0;
+            text-align: center;
+            border-radius: 8px;
+        }
+
+        .otp {
+            font-size: 36px;
+            font-weight: bold;
+            color: #0a0a0a;
+            letter-spacing: 3px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .expiry {
+            color: #d9534f;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .message {
+            margin: 20px 0;
+            color: #666;
+        }
+
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">📚 MyBook Store</div>
+        </div>
+        <div class="content">
+            <p class="greeting">Hi {{userName}},</p>
+            <p class="message">
+                We've received a request to verify your email address. Use the OTP below to proceed:
+            </p>
+            <div class="otp-box">
+                <div class="otp">{{otp}}</div>
+                <div class="expiry">This OTP expires in {{expiryTime}}</div>
+            </div>
+            <p class="message">
+                If you didn't request this OTP, please ignore this email or contact our support team immediately.
+            </p>
+            <p class="message">
+                Never share your OTP with anyone.
+            </p>
+        </div>
+        <div class="footer">
+            <p>© 2026 MyBook Store. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+
+</html>

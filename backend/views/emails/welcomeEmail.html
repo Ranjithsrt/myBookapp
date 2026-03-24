@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 8px;
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #0a0a0a;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: bold;
+            color: #0a0a0a;
+        }
+
+        .content {
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .greeting {
+            font-size: 18px;
+            color: #0a0a0a;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            margin: 20px 0;
+            color: #666;
+        }
+
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">📚 MyBook Store</div>
+        </div>
+        <div class="content">
+            <p class="greeting">Welcome {{userName}}!</p>
+            <p class="message">
+                Thank you for joining MyBook Store. We're thrilled to have you as part of our community of book lovers.
+            </p>
+            <p class="message">
+                You can now browse our extensive collection of books, create wishlists, write reviews, and enjoy
+                exclusive offers.
+            </p>
+            <p class="message">
+                If you have any questions, please don't hesitate to contact our support team.
+            </p>
+            <p style="margin-top: 30px;">Happy reading!<br><strong>The MyBook Store Team</strong></p>
+        </div>
+        <div class="footer">
+            <p>© 2026 MyBook Store. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+
+</html>

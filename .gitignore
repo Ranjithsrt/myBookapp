@@ -1,0 +1,27 @@
+node_modules/
+**/node_modules/
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+dist/
+frontend/dist/
+backend/dist/
+*.log
+npm-debug.log*
+
+# TypeScript
+**/*.tsbuildinfo
+
+# Build artifacts
+frontend/build_*.txt
+
+# Runtime logs
+*-run.*
+startup.log
+
+# Git hooks
+.git/hooks/*.sample
+
+.DS_Store
