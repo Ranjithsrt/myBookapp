@@ -1,47 +1,127 @@
-import mongoose from 'mongoose'
-import validator from 'validator'
-import bcrypt from 'bcryptjs'
+import mongoose from "mongoose";
+import bcryptjs from "bcryptjs";
 
-const addressSchema = new mongoose.Schema({
-  name: { type: String, trim: true },
-  line1: { type: String, trim: true },
-  line2: { type: String, trim: true },
-  city: { type: String, trim: true },
-  state: { type: String, trim: true },
-  pincode: { type: String, trim: true },
-  country: { type: String, trim: true },
-  isDefault: { type: Boolean, default: false }
-}, { _id: true })
+const userSchema = new mongoose.Schema(
+  {
+    firstName: {
+      type: String,
+      required: [true, "First name is required"],
+      trim: true,
+      minlength: 2,
+    },
+    lastName: {
+      type: String,
+      required: [true, "Last name is required"],
+      trim: true,
+      minlength: 2,
+    },
+    email: {
+      type: String,
+      required: [true, "Email is required"],
+      unique: true,
+      lowercase: true,
+      match: [
+        /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/,
+        "Please provide a valid email",
+      ],
+    },
+    password: {
+      type: String,
+      minlength: 8,
+      select: false,
+    },
+    phone: {
+      type: String,
+      default: "",
+    },
+    profileImage: {
+      type: String,
+      default: "",
+    },
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user",
+    },
+    language: {
+      type: String,
+      enum: ["en", "ta", "hi", "te", "ml"],
+      default: "en",
+    },
+    theme: {
+      type: String,
+      enum: ["light", "dark", "system"],
+      default: "system",
+    },
+    otp: {
+      type: String,
+      select: false,
+    },
+    otpExpiry: {
+      type: Date,
+      select: false,
+    },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    passwordResetToken: {
+      type: String,
+      select: false,
+    },
+    passwordResetExpiry: {
+      type: Date,
+      select: false,
+    },
+    addresses: [
+      {
+        label: String,
+        street: String,
+        city: String,
+        state: String,
+        postalCode: String,
+        country: String,
+        isDefault: Boolean,
+      },
+    ],
+    preferences: {
+      newsletter: {
+        type: Boolean,
+        default: true,
+      },
+      notifications: {
+        type: Boolean,
+        default: true,
+      },
+    },
+    socialAuth: {
+      google: String,
+      facebook: String,
+      instagram: String,
+    },
+    lastLogin: Date,
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  { timestamps: true },
+);
 
-const userSchema = new mongoose.Schema({
-  name: { type: String, required: true, trim: true, minlength: 2 },
-  email: { type: String, required: true, unique: true, lowercase: true, validate: validator.isEmail },
-  password: { type: String, minlength: 8, select: false },
-  avatar: { type: String, default: '' },
-  phone: { type: String, default: '' },
-  bio: { type: String, default: '' },
-  role: { type: String, enum: ['user', 'admin'], default: 'user' },
-  isVerified: { type: Boolean, default: false },
-  otp: { type: String, select: false },
-  otpExpiry: { type: Date, select: false },
-  resetToken: { type: String, select: false },
-  resetTokenExpiry: { type: Date, select: false },
-  isBanned: { type: Boolean, default: false },
-  language: { type: String, default: 'en' },
-  theme: { type: String, enum: ['light', 'dark', 'system'], default: 'system' },
-  oauthProvider: { type: String },
-  oauthId: { type: String },
-  addresses: [addressSchema]
-}, { timestamps: true })
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
 
-userSchema.pre('save', async function userPreSave(next) {
-  if (!this.isModified('password') || !this.password) return next()
-  this.password = await bcrypt.hash(this.password, 12)
-  return next()
-})
+  try {
+    const salt = await bcryptjs.genSalt(12);
+    this.password = await bcryptjs.hash(this.password, salt);
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
-userSchema.methods.comparePassword = function comparePassword(value) {
-  return bcrypt.compare(value, this.password)
-}
+userSchema.methods.comparePassword = async function (enteredPassword) {
+  return await bcryptjs.compare(enteredPassword, this.password);
+};
 
-export default mongoose.model('User', userSchema)
+export default mongoose.model("User", userSchema);

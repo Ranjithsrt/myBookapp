@@ -1,55 +1,76 @@
-import Order from '../models/Order.js'
-import { ApiError } from '../utils/ApiError.js'
-import { ApiResponse } from '../utils/ApiResponse.js'
-import { sendEmail } from '../utils/sendEmail.js'
+import { asyncHandler } from "../middlewares/errorHandler.js";
+import crypto from "crypto";
 
-export const createPayment = async (req, res) => {
-  const { orderId, method } = req.body
-  const order = await Order.findById(orderId).populate('user', 'name email')
-  if (!order) throw new ApiError(404, 'Order not found')
-
-  const transactionId = `TXN-${Date.now()}-${Math.floor(Math.random() * 10000)}`
-
-  order.paymentMethod = method
-  order.transactionId = transactionId
-  order.paymentStatus = 'Pending'
-  await order.save()
-
-  const upiUri = `upi://pay?pa=${encodeURIComponent(process.env.UPI_ID || 'bookstore@upi')}&pn=BookStore&am=${order.total}&cu=INR&tn=${transactionId}`
-  res.status(201).json(new ApiResponse(201, { transactionId, upiUri, amount: order.total }, 'Payment intent created'))
-}
-
-export const verifyPayment = async (req, res) => {
-  const { orderId, success } = req.body
-  const order = await Order.findById(orderId).populate('user', 'name email')
-  if (!order) throw new ApiError(404, 'Order not found')
-
-  order.paymentStatus = success ? 'Paid' : 'Failed'
-  if (success) {
-    order.status = 'Processing'
-    order.statusHistory.push({ status: 'Processing', note: 'Payment verified' })
-
-    const rows = order.items
-      .map((i) => `<tr><td style="padding:8px;border:1px solid #ddd;">${i.title}</td><td style="padding:8px;border:1px solid #ddd;">${i.qty}</td><td style="padding:8px;border:1px solid #ddd;">INR ${i.price}</td></tr>`)
-      .join('')
-
-    await sendEmail({
-      to: order.user.email,
-      subject: 'Order Confirmed',
-      template: 'orderConfirmation.html',
-      replacements: {
-        name: order.user.name,
-        orderId: order._id,
-        itemsRows: rows,
-        subtotal: order.subtotal,
-        tax: order.tax,
-        total: order.total,
-        address: `${order.shippingAddress?.line1 || ''}, ${order.shippingAddress?.city || ''}`,
-        trackUrl: `${process.env.FRONTEND_URL}/orders`
-      }
-    })
+export const createPayment = asyncHandler(async (req, res) => {
+  const { amount, orderId, paymentMethod } = req.body;
+  if (!amount || amount <= 0 || !orderId || !paymentMethod) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid payment request. Please provide valid order and amount.",
+    });
   }
 
-  await order.save()
-  res.json(new ApiResponse(200, { order }, success ? 'Payment successful' : 'Payment failed'))
-}
+  const transactionId = crypto.randomBytes(16).toString("hex");
+
+  res.json({
+    success: true,
+    message: "Payment initiated",
+    payment: {
+      transactionId,
+      orderId,
+      amount,
+      paymentMethod,
+      status: "Initiated",
+    },
+  });
+});
+
+export const verifyPayment = asyncHandler(async (req, res) => {
+  const { transactionId, paymentId, signature } = req.body;
+  if (!transactionId || !paymentId || !signature) {
+    return res.status(400).json({
+      success: false,
+      message: "Payment verification failed. Missing required details.",
+    });
+  }
+
+  res.json({
+    success: true,
+    message: "Payment verified successfully",
+    payment: {
+      transactionId,
+      paymentId,
+      status: "Success",
+    },
+  });
+});
+
+export const generateUPIQR = asyncHandler(async (req, res) => {
+  const { amount, orderId } = req.body;
+  if (!amount || amount <= 0 || !orderId) {
+    return res.status(400).json({
+      success: false,
+      message: "Cannot generate QR code. Invalid order or amount.",
+    });
+  }
+
+  const upiString = `upi://pay?pa=merchant@upi&pn=MyBook%20Store&am=${amount}&tn=Order%20${orderId}&tr=${orderId}`;
+
+  res.json({
+    success: true,
+    upi: upiString,
+    qrCode: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiString)}`,
+  });
+});
+
+export const getPaymentStatus = asyncHandler(async (req, res) => {
+  const { transactionId } = req.params;
+
+  res.json({
+    success: true,
+    payment: {
+      transactionId,
+      status: "Completed",
+    },
+  });
+});

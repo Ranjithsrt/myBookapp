@@ -1,25 +1,163 @@
-@import './theme.css';
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* {
-  border-color: hsl(var(--border));
+@layer base {
+  :root {
+    --background: #f8fafc;
+    --foreground: #0f172a;
+    --surface: #ffffff;
+    --surface-soft: #fff1f2;
+    --border-soft: #fbcfe8;
+    --accent-rose: #f43f5e;
+    --accent-blue: #2563eb;
+    --accent-amber: #d97706;
+    --accent-emerald: #059669;
+  }
+
+  .dark {
+    --background: #09090b; /* zinc-950 */
+    --foreground: #fafafa;
+    --surface: #111827;
+    --surface-soft: #18181b;
+    --border-soft: #27272a;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Default: English */
+  body {
+    @apply bg-[var(--background)] text-[var(--foreground)] antialiased;
+    background-image: radial-gradient(circle at 0% 0%, rgba(244, 63, 94, 0.06), transparent 34%), radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.08), transparent 34%);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.5;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  .dark body {
+    background-image: radial-gradient(circle at 0% 0%, rgba(244, 63, 94, 0.13), transparent 34%), radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.12), transparent 34%);
+  }
+
+  /* Language-specific fonts applied via JS class on <html> */
+  html.lang-ta body { font-family: 'Noto Sans Tamil', sans-serif; }
+  html.lang-hi body { font-family: 'Noto Sans Devanagari', sans-serif; }
+  html.lang-te body { font-family: 'Noto Sans Telugu', sans-serif; }
+  html.lang-ml body { font-family: 'Noto Sans Malayalam', sans-serif; }
 }
 
-body {
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-family: Geist, 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Malayalam', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer components {
+  .btn-primary {
+    @apply bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-slate-700 transition-colors font-medium;
+  }
+
+  .card {
+    @apply bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-2 focus:ring-slate-400 outline-none transition-all;
+  }
+
+  .ui-panel {
+    @apply bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl shadow-sm;
+  }
+
+  .ui-panel-soft {
+    @apply bg-gray-50 dark:bg-zinc-900/70 border border-gray-200/70 dark:border-zinc-800 rounded-2xl shadow-sm;
+  }
+
+  .ui-chip {
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border;
+  }
+
+  .ui-chip-rose {
+    @apply ui-chip bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30;
+  }
+
+  .ui-chip-blue {
+    @apply ui-chip bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/30;
+  }
+
+  .ui-chip-amber {
+    @apply ui-chip bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30;
+  }
+
+  .ui-chip-emerald {
+    @apply ui-chip bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30;
+  }
+
+  .section-title {
+    @apply text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-100;
+  }
+
+  .animate-fade-in-up {
+    animation: fade-in-up 0.35s ease-out both;
+  }
+
+  .animate-pop-in {
+    animation: pop-in 0.22s ease-out both;
+  }
 }
 
-#nprogress .bar {
-  background: #111;
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { @apply bg-transparent; }
+::-webkit-scrollbar-thumb { @apply bg-gray-300 dark:bg-gray-600 rounded-full; }
+::-webkit-scrollbar-thumb:hover { @apply bg-gray-400 dark:bg-gray-500; }
+
+/* Square Range Slider */
+input[type=range] {
+  -webkit-appearance: none;
+  background: transparent;
+}
+/* Custom Range Slider with Dynamic Fill */
+input[type=range].range-slider-custom {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  outline: none;
+}
+input[type=range].range-slider-custom::-webkit-slider-runnable-track {
+  width: 100%;
   height: 3px;
+  cursor: pointer;
+  background: linear-gradient(to right, #000000 var(--range-progress, 50%), #cbd5e1 var(--range-progress, 50%));
+  border-radius: 1px;
 }
-
-.dark #nprogress .bar {
-  background: #f5f5f5;
+input[type=range].range-slider-custom::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 16px;
+  width: 5px;
+  background: #000000;
+  cursor: pointer;
+  margin-top: -7px;
+}
+.dark input[type=range].range-slider-custom::-webkit-slider-thumb {
+  background: #ffffff;
 }

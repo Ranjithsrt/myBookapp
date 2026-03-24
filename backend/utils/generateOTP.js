@@ -1,14 +1,21 @@
-import crypto from 'crypto'
-import bcrypt from 'bcryptjs'
+import crypto from "crypto";
 
-export const generateOTP = () => String(Math.floor(100000 + Math.random() * 900000))
+export const generateOTP = (length = 6) => {
+  return Math.floor(
+    Math.pow(10, length - 1) + Math.random() * 9 * Math.pow(10, length - 1),
+  )
+    .toString()
+    .slice(0, length);
+};
 
-export const hashOtp = async (otp) => bcrypt.hash(otp, 12)
+export const generateOTPExpiry = (minutes = 10) => {
+  return Date.now() + minutes * 60 * 1000;
+};
 
-export const compareOtp = async (otp, hash) => bcrypt.compare(otp, hash)
+export const isOTPValid = (expiryTime) => {
+  return Date.now() < expiryTime;
+};
 
-export const generateResetToken = () => {
-  const raw = crypto.randomBytes(32).toString('hex')
-  const hashed = crypto.createHash('sha256').update(raw).digest('hex')
-  return { raw, hashed }
-}
+export const hashOTP = (otp) => {
+  return crypto.createHash("sha256").update(otp).digest("hex");
+};

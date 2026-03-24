@@ -1,17 +1,21 @@
-import express from 'express'
-import * as controller from '../controllers/orderController.js'
-import { verifyToken } from '../middlewares/authMiddleware.js'
-import { isAdmin } from '../middlewares/isAdmin.js'
-import { asyncHandler } from '../middlewares/errorHandler.js'
+import express from "express";
+import { authenticate, isAdmin } from "../middlewares/authMiddleware.js";
+import { validateOrder } from "../middlewares/validation.js";
+import { asyncHandler } from "../middlewares/errorHandler.js";
+import * as orderController from "../controllers/orderController.js";
 
-const router = express.Router()
+const router = express.Router();
 
-router.post('/', verifyToken, asyncHandler(controller.createOrder))
-router.get('/my', verifyToken, asyncHandler(controller.getMyOrders))
-router.post('/apply-coupon', verifyToken, asyncHandler(controller.applyCoupon))
-router.get('/:id/invoice', verifyToken, asyncHandler(controller.getInvoice))
-router.post('/:id/reorder', verifyToken, asyncHandler(controller.reorder))
-router.get('/:id', verifyToken, asyncHandler(controller.getOrderById))
-router.put('/:id/status', verifyToken, isAdmin, asyncHandler(controller.updateOrderStatus))
+router.post(
+  "/",
+  authenticate,
+  asyncHandler(validateOrder),
+  orderController.createOrder,
+);
+router.get("/my", authenticate, orderController.getMyOrders);
+router.get("/stats", authenticate, isAdmin, orderController.getOrderStats);
+router.get("/:id", authenticate, orderController.getOrder);
+router.put("/:id/status", authenticate, isAdmin, orderController.updateOrderStatus);
+router.post("/:id/cancel", authenticate, orderController.cancelOrder);
 
-export default router
+export default router;

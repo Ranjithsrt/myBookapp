@@ -1,29 +1,50 @@
-import express from 'express'
-import * as authController from '../controllers/authController.js'
-import { verifyToken } from '../middlewares/authMiddleware.js'
-import { authValidation } from '../middlewares/validate.js'
-import { authLimiter } from '../middlewares/rateLimiter.js'
-import { asyncHandler } from '../middlewares/errorHandler.js'
+import express from "express";
+import { authenticate, isAdmin } from "../middlewares/authMiddleware.js";
+import { authLimiter, emailLimiter } from "../middlewares/rateLimiter.js";
+import { validateRegister, validateLogin } from "../middlewares/validation.js";
+import { asyncHandler } from "../middlewares/errorHandler.js";
+import * as authController from "../controllers/authController.js";
 
-const router = express.Router()
+const router = express.Router();
 
-router.post('/register', authLimiter, authValidation.register, asyncHandler(authController.register))
-router.post('/login', authLimiter, authValidation.login, asyncHandler(authController.login))
-router.post('/logout', verifyToken, asyncHandler(authController.logout))
-router.post('/verify-otp', authValidation.verifyOtp, asyncHandler(authController.verifyOtp))
-router.post('/forgot-password', authLimiter, authValidation.forgotPassword, asyncHandler(authController.forgotPassword))
-router.post('/reset-password', authValidation.resetPassword, asyncHandler(authController.resetPassword))
-router.get('/me', verifyToken, asyncHandler(authController.me))
-router.patch('/me', verifyToken, asyncHandler(authController.updateMe))
+router.post(
+  "/register",
+  authLimiter,
+  asyncHandler(validateRegister),
+  authController.register,
+);
 
-router.get('/google', asyncHandler(authController.googleAuth))
-router.get('/google/callback', asyncHandler(authController.googleCallback))
-router.get('/facebook', asyncHandler(authController.facebookAuth))
-router.get('/facebook/callback', asyncHandler(authController.facebookCallback))
-router.get('/instagram', asyncHandler(authController.instagramAuth))
-router.get('/instagram/callback', asyncHandler(authController.instagramCallback))
+router.get("/google", authController.googleAuth);
+router.get("/google/callback", authController.googleCallback);
+router.get("/facebook", authController.facebookAuth);
+router.get("/facebook/callback", authController.facebookCallback);
+router.get("/instagram", authController.instagramAuth);
+router.get("/instagram/callback", authController.instagramCallback);
 
-router.post('/refresh-token', verifyToken, asyncHandler(authController.refreshToken))
-router.get('/claude-health', asyncHandler(authController.claudeHealth))
+router.post(
+  "/login",
+  authLimiter,
+  asyncHandler(validateLogin),
+  authController.login,
+);
+router.post("/logout", authenticate, authController.logout);
 
-export default router
+router.post("/send-otp", emailLimiter, authController.sendOTP);
+router.post("/verify-otp", authController.verifyOTP);
+router.post("/forgot-password", emailLimiter, authController.forgotPassword);
+router.post("/reset-password", authController.resetPassword);
+
+router.get("/me", authenticate, authController.getCurrentUser);
+router.put("/profile", authenticate, authController.updateProfile);
+router.post("/profile-image", authenticate, authController.updateProfileImage);
+
+router.post("/addresses", authenticate, authController.addAddress);
+router.get("/addresses", authenticate, authController.getAddresses);
+router.put("/addresses/:addressId", authenticate, authController.updateAddress);
+router.delete(
+  "/addresses/:addressId",
+  authenticate,
+  authController.deleteAddress,
+);
+
+export default router;

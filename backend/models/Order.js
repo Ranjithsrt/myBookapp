@@ -1,47 +1,105 @@
-import mongoose from 'mongoose'
+import mongoose from "mongoose";
 
-const orderItemSchema = new mongoose.Schema({
-  book: { type: mongoose.Schema.Types.ObjectId, ref: 'Book', required: true },
-  title: { type: String, required: true },
-  image: { type: String, default: '' },
-  variant: { type: String, required: true },
-  qty: { type: Number, required: true, min: 1 },
-  price: { type: Number, required: true, min: 0 }
-}, { _id: false })
-
-const statusSchema = new mongoose.Schema({
-  status: { type: String, required: true },
-  updatedAt: { type: Date, default: Date.now },
-  note: { type: String, default: '' }
-}, { _id: false })
-
-const orderSchema = new mongoose.Schema({
-  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  items: [orderItemSchema],
-  shippingAddress: {
-    name: String,
-    line1: String,
-    line2: String,
-    city: String,
-    state: String,
-    pincode: String,
-    phone: String
+const orderSchema = new mongoose.Schema(
+  {
+    orderNumber: {
+      type: String,
+      unique: true,
+      required: true,
+    },
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    items: [
+      {
+        book: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Book",
+          required: true,
+        },
+        title: String,
+        author: String,
+        price: Number,
+        quantity: {
+          type: Number,
+          required: true,
+          min: 1,
+        },
+        variant: String,
+      },
+    ],
+    totalAmount: {
+      type: Number,
+      required: true,
+      default: 0,
+    },
+    discount: {
+      type: Number,
+      default: 0,
+    },
+    couponCode: String,
+    statusHistory: [
+      {
+        status: {
+          type: String,
+          enum: [
+            "Pending",
+            "Confirmed",
+            "Shipped",
+            "Delivered",
+            "Cancelled",
+            "Refunded",
+          ],
+          default: "Pending",
+        },
+        timestamp: {
+          type: Date,
+          default: Date.now,
+        },
+        note: String,
+      },
+    ],
+    status: {
+      type: String,
+      enum: [
+        "Pending",
+        "Confirmed",
+        "Shipped",
+        "Delivered",
+        "Cancelled",
+        "Refunded",
+      ],
+      default: "Pending",
+    },
+    shippingAddress: {
+      street: String,
+      city: String,
+      state: String,
+      postalCode: String,
+      country: String,
+      phoneNumber: String,
+    },
+    paymentMethod: {
+      type: String,
+      enum: ["Credit Card", "Debit Card", "UPI", "Net Banking", "Wallet"],
+      required: true,
+    },
+    paymentStatus: {
+      type: String,
+      enum: ["Pending", "Completed", "Failed", "Refunded"],
+      default: "Pending",
+    },
+    transactionId: String,
+    estimatedDelivery: Date,
+    actualDelivery: Date,
+    notes: String,
   },
-  subtotal: Number,
-  discount: { type: Number, default: 0 },
-  couponCode: String,
-  tax: Number,
-  total: Number,
-  paymentMethod: { type: String, enum: ['UPI', 'Card', 'NetBanking', 'COD'] },
-  paymentStatus: { type: String, enum: ['Pending', 'Paid', 'Failed'], default: 'Pending' },
-  transactionId: String,
-  status: {
-    type: String,
-    enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Refund Requested', 'Refunded', 'Re-ordered'],
-    default: 'Pending'
-  },
-  statusHistory: [statusSchema],
-  estimatedDelivery: Date
-}, { timestamps: true })
+  { timestamps: true },
+);
 
-export default mongoose.model('Order', orderSchema)
+orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ status: 1 });
+
+export default mongoose.model("Order", orderSchema);

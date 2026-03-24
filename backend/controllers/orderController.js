@@ -1,144 +1,254 @@
-import Order from '../models/Order.js'
-import Book from '../models/Book.js'
-import Coupon from '../models/Coupon.js'
-import { ApiError } from '../utils/ApiError.js'
-import { ApiResponse } from '../utils/ApiResponse.js'
+import Order from "../models/Order.js";
+import Book from "../models/Book.js";
+import Coupon from "../models/Coupon.js";
+import {
+  NotFoundError,
+  ValidationError,
+  ConflictError,
+} from "../utils/ApiError.js";
+import { asyncHandler } from "../middlewares/errorHandler.js";
 
-const GST = 0.18
+const generateOrderNumber = () => {
+  const timestamp = Date.now().toString();
+  const random = Math.floor(Math.random() * 10000)
+    .toString()
+    .padStart(4, "0");
+  return `ORD-${timestamp.slice(-8)}-${random}`;
+};
 
-const calcDiscount = (coupon, subtotal) => {
-  if (!coupon) return 0
-  if (coupon.discountType === 'percentage') return Math.round((subtotal * coupon.discountValue) / 100)
-  return Math.min(subtotal, coupon.discountValue)
-}
+export const createOrder = asyncHandler(async (req, res) => {
+  const { items, shippingAddress, paymentMethod, couponCode } = req.body;
 
-export const createOrder = async (req, res) => {
-  const { items, shippingAddress, paymentMethod, couponCode } = req.body
-  if (!Array.isArray(items) || !items.length) throw new ApiError(400, 'Order items are required')
+  if (!items || items.length === 0) {
+    throw new ValidationError("Order must contain items");
+  }
 
-  let subtotal = 0
-  const builtItems = []
+  let totalAmount = 0;
+  const processedItems = [];
 
   for (const item of items) {
-    const book = await Book.findOne({ _id: item.book, isDeleted: false })
-    if (!book) throw new ApiError(404, `Book not found: ${item.book}`)
+    const book = await Book.findById(item.bookId);
+    if (!book) {
+      throw new NotFoundError(`Book with ID ${item.bookId}`);
+    }
 
-    const variant = book.variants.find((v) => v.type === item.variant)
-    if (!variant || variant.stock < item.qty) throw new ApiError(400, `Stock unavailable for ${book.title}`)
+    if (book.stock < item.quantity) {
+      throw new ValidationError(`Insufficient stock for ${book.title}`);
+    }
 
-    variant.stock -= item.qty
-    await book.save()
+    const price = book.discountPrice || book.price;
+    totalAmount += price * item.quantity;
 
-    subtotal += variant.price * item.qty
-    builtItems.push({
+    processedItems.push({
       book: book._id,
       title: book.title,
-      image: book.images.front,
-      variant: item.variant,
-      qty: item.qty,
-      price: variant.price
-    })
+      author: book.author,
+      price,
+      quantity: item.quantity,
+      variant: book.variant,
+    });
   }
 
-  let coupon
+  let discount = 0;
   if (couponCode) {
-    coupon = await Coupon.findOne({ code: String(couponCode).toUpperCase(), isActive: true })
-    if (!coupon) throw new ApiError(404, 'Coupon not found')
-    if (coupon.validFrom > new Date() || coupon.validTo < new Date()) throw new ApiError(400, 'Coupon expired')
-    if (coupon.usageCount >= coupon.maxUsage) throw new ApiError(400, 'Coupon usage limit reached')
-    if (subtotal < coupon.minCartValue) throw new ApiError(400, 'Minimum cart value not met')
-    coupon.usageCount += 1
-    await coupon.save()
+    const coupon = await Coupon.findOne({ code: couponCode.toUpperCase() });
+    if (coupon && coupon.isValid()) {
+      discount = coupon.calculateDiscount(totalAmount);
+      coupon.usageCount += 1;
+      await coupon.save();
+    } else {
+      throw new ValidationError("Invalid or expired coupon code");
+    }
   }
 
-  const discount = calcDiscount(coupon, subtotal)
-  const tax = Math.round((subtotal - discount) * GST)
-  const total = subtotal - discount + tax
+  const finalAmount = totalAmount - discount;
 
   const order = await Order.create({
+    orderNumber: generateOrderNumber(),
     user: req.user.userId,
-    items: builtItems,
-    shippingAddress,
-    subtotal,
+    items: processedItems,
+    totalAmount: finalAmount,
     discount,
-    couponCode: coupon?.code,
-    tax,
-    total,
+    couponCode: couponCode || null,
+    shippingAddress,
     paymentMethod,
-    statusHistory: [{ status: 'Pending', note: 'Order created' }],
-    estimatedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-  })
+    statusHistory: [
+      {
+        status: "Pending",
+        timestamp: new Date(),
+        note: "Order created",
+      },
+    ],
+  });
 
-  res.status(201).json(new ApiResponse(201, { order }, 'Order created'))
-}
-
-export const getMyOrders = async (req, res) => {
-  const orders = await Order.find({ user: req.user.userId }).sort({ createdAt: -1 })
-  res.json(new ApiResponse(200, { orders }, 'Orders fetched'))
-}
-
-export const getOrderById = async (req, res) => {
-  const order = await Order.findById(req.params.id).populate('user', 'name email')
-  if (!order) throw new ApiError(404, 'Order not found')
-  if (String(order.user._id) !== req.user.userId && req.user.role !== 'admin') {
-    throw new ApiError(403, 'Forbidden')
+  for (const item of processedItems) {
+    await Book.findByIdAndUpdate(item.book, {
+      $inc: { stock: -item.quantity },
+    });
   }
 
-  res.json(new ApiResponse(200, { order }, 'Order fetched'))
-}
+  res.status(201).json({
+    success: true,
+    message: "Order created successfully",
+    order: {
+      id: order._id,
+      orderNumber: order.orderNumber,
+      totalAmount: order.totalAmount,
+      status: order.status,
+    },
+  });
+});
 
-export const updateOrderStatus = async (req, res) => {
-  const { status, note = '' } = req.body
-  const order = await Order.findById(req.params.id)
-  if (!order) throw new ApiError(404, 'Order not found')
+export const getMyOrders = asyncHandler(async (req, res) => {
+  const { status, page = 1, limit = 10 } = req.query;
 
-  order.status = status
-  order.statusHistory.push({ status, note, updatedAt: new Date() })
-  await order.save()
+  const filter = { user: req.user.userId };
+  if (status) {
+    filter.status = status;
+  }
 
-  res.json(new ApiResponse(200, { order }, 'Order status updated'))
-}
+  const pageNum = parseInt(page);
+  const limitNum = parseInt(limit);
+  const skip = (pageNum - 1) * limitNum;
 
-export const applyCoupon = async (req, res) => {
-  const { code, subtotal } = req.body
-  const coupon = await Coupon.findOne({ code: String(code || '').toUpperCase(), isActive: true })
-  if (!coupon) throw new ApiError(404, 'Coupon not found')
-  if (coupon.validFrom > new Date() || coupon.validTo < new Date()) throw new ApiError(400, 'Coupon invalid or expired')
-  if (subtotal < coupon.minCartValue) throw new ApiError(400, 'Minimum cart value not met')
+  const orders = await Order.find(filter)
+    .populate("items.book", "title author images.frontCover")
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limitNum);
 
-  const discount = calcDiscount(coupon, subtotal)
-  res.json(new ApiResponse(200, { discount, coupon }, 'Coupon applied'))
-}
+  const total = await Order.countDocuments(filter);
 
-export const getInvoice = async (req, res) => {
-  const order = await Order.findById(req.params.id).populate('user', 'name email')
-  if (!order) throw new ApiError(404, 'Order not found')
+  res.json({
+    success: true,
+    orders,
+    pagination: {
+      total,
+      page: pageNum,
+      limit: limitNum,
+      pages: Math.ceil(total / limitNum),
+    },
+  });
+});
 
-  const html = `<!doctype html><html><body><h1>Invoice #${order._id}</h1><p>Total: INR ${order.total}</p></body></html>`
-  res.setHeader('Content-Type', 'text/html; charset=utf-8')
-  res.send(html)
-}
+export const getOrder = asyncHandler(async (req, res) => {
+  const { id } = req.params;
 
-export const reorder = async (req, res) => {
-  const prev = await Order.findById(req.params.id)
-  if (!prev) throw new ApiError(404, 'Order not found')
-  if (String(prev.user) !== req.user.userId && req.user.role !== 'admin') throw new ApiError(403, 'Forbidden')
+  const order = await Order.findById(id)
+    .populate("items.book")
+    .populate("user", "firstName lastName email phone");
 
-  const cloned = await Order.create({
-    user: req.user.userId,
-    items: prev.items,
-    shippingAddress: prev.shippingAddress,
-    subtotal: prev.subtotal,
-    discount: prev.discount,
-    couponCode: prev.couponCode,
-    tax: prev.tax,
-    total: prev.total,
-    paymentMethod: prev.paymentMethod,
-    paymentStatus: 'Pending',
-    status: 'Re-ordered',
-    statusHistory: [{ status: 'Re-ordered', note: `Copied from ${prev._id}` }],
-    estimatedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-  })
+  if (!order) {
+    throw new NotFoundError("Order");
+  }
 
-  res.status(201).json(new ApiResponse(201, { order: cloned }, 'Order re-created'))
-}
+  if (
+    order.user._id.toString() !== req.user.userId &&
+    req.user.role !== "admin"
+  ) {
+    throw new ValidationError("Unauthorized access to this order");
+  }
+
+  res.json({
+    success: true,
+    order,
+  });
+});
+
+export const updateOrderStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { status, note } = req.body;
+
+  const validStatuses = [
+    "Pending",
+    "Confirmed",
+    "Shipped",
+    "Delivered",
+    "Cancelled",
+    "Refunded",
+  ];
+  if (!validStatuses.includes(status)) {
+    throw new ValidationError("Invalid order status");
+  }
+
+  const order = await Order.findByIdAndUpdate(
+    id,
+    {
+      status,
+      $push: {
+        statusHistory: {
+          status,
+          timestamp: new Date(),
+          note: note || "",
+        },
+      },
+    },
+    { new: true },
+  );
+
+  if (!order) {
+    throw new NotFoundError("Order");
+  }
+
+  res.json({
+    success: true,
+    message: "Order status updated",
+    order,
+  });
+});
+
+export const cancelOrder = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const order = await Order.findById(id);
+  if (!order) {
+    throw new NotFoundError("Order");
+  }
+
+  if (order.user.toString() !== req.user.userId) {
+    throw new ValidationError("Unauthorized to cancel this order");
+  }
+
+  if (order.status !== "Pending" && order.status !== "Confirmed") {
+    throw new ConflictError("Cannot cancel order in current status");
+  }
+
+  order.status = "Cancelled";
+  order.statusHistory.push({
+    status: "Cancelled",
+    timestamp: new Date(),
+    note: "Cancelled by user",
+  });
+  await order.save();
+
+  for (const item of order.items) {
+    await Book.findByIdAndUpdate(item.book, {
+      $inc: { stock: item.quantity },
+    });
+  }
+
+  res.json({
+    success: true,
+    message: "Order cancelled successfully",
+    order,
+  });
+});
+
+export const getOrderStats = asyncHandler(async (req, res) => {
+  const totalOrders = await Order.countDocuments();
+  const pendingOrders = await Order.countDocuments({ status: "Pending" });
+  const completedOrders = await Order.countDocuments({ status: "Delivered" });
+  const totalRevenue = await Order.aggregate([
+    { $group: { _id: null, total: { $sum: "$totalAmount" } } },
+  ]);
+
+  res.json({
+    success: true,
+    stats: {
+      totalOrders,
+      pendingOrders,
+      completedOrders,
+      totalRevenue: totalRevenue[0]?.total || 0,
+    },
+  });
+});

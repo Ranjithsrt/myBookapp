@@ -1,165 +1,340 @@
-import Book from '../models/Book.js'
-import Order from '../models/Order.js'
-import Review from '../models/Review.js'
-import User from '../models/User.js'
-import Coupon from '../models/Coupon.js'
-import SiteSettings from '../models/SiteSettings.js'
-import { ApiError } from '../utils/ApiError.js'
-import { ApiResponse } from '../utils/ApiResponse.js'
+import Order from "../models/Order.js";
+import Book from "../models/Book.js";
+import Coupon from "../models/Coupon.js";
+import Review from "../models/Review.js";
+import { NotFoundError, ValidationError } from "../utils/ApiError.js";
+import { asyncHandler } from "../middlewares/errorHandler.js";
 
-export const getStats = async (req, res) => {
-  const [totalBooks, totalOrders, totalCustomers, revenueAgg, recentOrders, topBooks] = await Promise.all([
-    Book.countDocuments({ isDeleted: false }),
-    Order.countDocuments(),
-    User.countDocuments({ role: 'user' }),
-    Order.aggregate([{ $match: { paymentStatus: 'Paid' } }, { $group: { _id: null, total: { $sum: '$total' } } }]),
-    Order.find().populate('user', 'name').sort({ createdAt: -1 }).limit(8),
-    Book.find({ isDeleted: false }).sort({ totalSales: -1 }).limit(5)
-  ])
+export const getDashboardStats = asyncHandler(async (req, res) => {
+  const totalOrders = await Order.countDocuments();
+  const pendingOrders = await Order.countDocuments({ status: "Pending" });
+  const deliveredOrders = await Order.countDocuments({ status: "Delivered" });
+  const totalBooks = await Book.countDocuments({ isDeleted: false });
+  const totalRevenue = await Order.aggregate([
+    { $group: { _id: null, total: { $sum: "$totalAmount" } } },
+  ]);
 
-  res.json(new ApiResponse(200, {
-    totalBooks,
-    totalOrders,
-    totalRevenue: revenueAgg[0]?.total || 0,
-    totalCustomers,
-    recentOrders,
-    topBooks
-  }, 'Admin stats fetched'))
-}
-
-export const getOrders = async (req, res) => {
-  const page = Number(req.query.page || 1)
-  const limit = Number(req.query.limit || 20)
-  const filter = {}
-
-  if (req.query.status && req.query.status !== 'All') filter.status = req.query.status
-  if (req.query.search) {
-    filter.$or = [
-      { _id: { $regex: req.query.search, $options: 'i' } }
-    ]
-  }
-  if (req.query.from || req.query.to) {
-    filter.createdAt = {}
-    if (req.query.from) filter.createdAt.$gte = new Date(req.query.from)
-    if (req.query.to) filter.createdAt.$lte = new Date(req.query.to)
-  }
-
-  const [orders, total] = await Promise.all([
-    Order.find(filter).populate('user', 'name email').sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
-    Order.countDocuments(filter)
-  ])
-
-  res.json(new ApiResponse(200, { orders, total, page, limit }, 'Orders fetched'))
-}
-
-export const getUsers = async (req, res) => {
-  const page = Number(req.query.page || 1)
-  const limit = Number(req.query.limit || 20)
-  const filter = {}
-
-  if (req.query.search) {
-    filter.$or = [
-      { name: { $regex: req.query.search, $options: 'i' } },
-      { email: { $regex: req.query.search, $options: 'i' } }
-    ]
-  }
-
-  const [users, total] = await Promise.all([
-    User.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
-    User.countDocuments(filter)
-  ])
-
-  res.json(new ApiResponse(200, { users, total, page, limit }, 'Users fetched'))
-}
-
-export const toggleUserBan = async (req, res) => {
-  const user = await User.findById(req.params.id)
-  if (!user) throw new ApiError(404, 'User not found')
-  user.isBanned = !user.isBanned
-  await user.save()
-  res.json(new ApiResponse(200, { user }, user.isBanned ? 'User banned' : 'User unbanned'))
-}
-
-export const getDailySales = async (req, res) => {
-  const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-  const rows = await Order.aggregate([
-    { $match: { paymentStatus: 'Paid', createdAt: { $gte: from } } },
+  const revenueByMonth = await Order.aggregate([
+    {
+      $match: { status: "Delivered" },
+    },
     {
       $group: {
-        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-        revenue: { $sum: '$total' },
-        orders: { $sum: 1 }
-      }
+        _id: {
+          year: { $year: "$createdAt" },
+          month: { $month: "$createdAt" },
+        },
+        revenue: { $sum: "$totalAmount" },
+      },
     },
-    { $sort: { _id: 1 } }
-  ])
+    { $sort: { "_id.year": 1, "_id.month": 1 } },
+  ]);
 
-  res.json(new ApiResponse(200, { data: rows }, 'Daily sales fetched'))
-}
+  res.json({
+    success: true,
+    stats: {
+      totalOrders,
+      pendingOrders,
+      deliveredOrders,
+      totalBooks,
+      totalRevenue: totalRevenue[0]?.total || 0,
+      revenueByMonth,
+    },
+  });
+});
 
-export const getMonthlySales = async (req, res) => {
-  const settings = await SiteSettings.findOne().sort({ createdAt: -1 })
-  const expenses = settings?.operationalCost || 0
-  const rows = await Order.aggregate([
-    { $match: { createdAt: { $gte: new Date(new Date().getFullYear(), 0, 1) } } },
+export const getSalesAnalytics = asyncHandler(async (req, res) => {
+  const { period = "daily" } = req.query;
+
+  let groupBy;
+  if (period === "daily") {
+    groupBy = {
+      date: {
+        $dateToString: { format: "%Y-%m-%d", date: "$createdAt" },
+      },
+    };
+  } else if (period === "weekly") {
+    groupBy = {
+      week: {
+        $week: "$createdAt",
+      },
+      year: {
+        $year: "$createdAt",
+      },
+    };
+  } else {
+    groupBy = {
+      month: {
+        $month: "$createdAt",
+      },
+      year: {
+        $year: "$createdAt",
+      },
+    };
+  }
+
+  const sales = await Order.aggregate([
+    {
+      $match: { status: "Delivered" },
+    },
     {
       $group: {
-        _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } },
-        revenue: { $sum: '$total' },
-        refunds: { $sum: { $cond: [{ $eq: ['$status', 'Refunded'] }, '$total', 0] } }
-      }
+        _id: groupBy,
+        totalSales: { $sum: "$totalAmount" },
+        orderCount: { $sum: 1 },
+      },
     },
-    { $sort: { _id: 1 } }
-  ])
+    { $sort: { _id: 1 } },
+  ]);
 
-  const data = rows.map((row) => {
-    const expense = expenses + row.refunds
-    return {
-      month: row._id,
-      revenue: row.revenue,
-      expenses: expense,
-      netProfit: row.revenue - expense
-    }
-  })
+  const categoryBreakdown = await Order.aggregate([
+    { $match: { status: "Delivered" } },
+    { $unwind: "$items" },
+    {
+      $lookup: {
+        from: "books",
+        localField: "items.book",
+        foreignField: "_id",
+        as: "bookDetails",
+      },
+    },
+    { $unwind: "$bookDetails" },
+    {
+      $group: {
+        _id: "$bookDetails.genre",
+        sales: { $sum: "$items.price" },
+        quantity: { $sum: "$items.quantity" },
+      },
+    },
+    { $sort: { sales: -1 } },
+  ]);
 
-  res.json(new ApiResponse(200, { data }, 'Monthly sales fetched'))
-}
+  res.json({
+    success: true,
+    sales,
+    categoryBreakdown,
+  });
+});
 
-export const createCoupon = async (req, res) => {
-  const coupon = await Coupon.create(req.body)
-  res.status(201).json(new ApiResponse(201, { coupon }, 'Coupon created'))
-}
+export const getTopBooks = asyncHandler(async (req, res) => {
+  const { limit = 10 } = req.query;
 
-export const getCoupons = async (req, res) => {
-  const coupons = await Coupon.find().sort({ createdAt: -1 })
-  res.json(new ApiResponse(200, { coupons }, 'Coupons fetched'))
-}
+  const topBooks = await Order.aggregate([
+    { $match: { status: "Delivered" } },
+    { $unwind: "$items" },
+    {
+      $lookup: {
+        from: "books",
+        localField: "items.book",
+        foreignField: "_id",
+        as: "book",
+      },
+    },
+    { $unwind: "$book" },
+    {
+      $group: {
+        _id: "$items.book",
+        title: { $first: "$book.title" },
+        author: { $first: "$book.author" },
+        totalQuantitySold: { $sum: "$items.quantity" },
+        totalRevenue: {
+          $sum: { $multiply: ["$items.price", "$items.quantity"] },
+        },
+      },
+    },
+    { $sort: { totalQuantitySold: -1 } },
+    { $limit: parseInt(limit) },
+  ]);
 
-export const updateCoupon = async (req, res) => {
-  const coupon = await Coupon.findByIdAndUpdate(req.params.id, req.body, { new: true })
-  if (!coupon) throw new ApiError(404, 'Coupon not found')
-  res.json(new ApiResponse(200, { coupon }, 'Coupon updated'))
-}
+  res.json({
+    success: true,
+    topBooks,
+  });
+});
 
-export const deleteCoupon = async (req, res) => {
-  const deleted = await Coupon.findByIdAndDelete(req.params.id)
-  if (!deleted) throw new ApiError(404, 'Coupon not found')
-  res.json(new ApiResponse(200, {}, 'Coupon deleted'))
-}
+export const createCoupon = asyncHandler(async (req, res) => {
+  const {
+    code,
+    discountType,
+    discountValue,
+    maxDiscount,
+    minPurchase,
+    validFrom,
+    validUntil,
+    applicableBooks,
+    applicableGenres,
+  } = req.body;
 
-export const updateSettings = async (req, res) => {
-  let settings = await SiteSettings.findOne()
-  if (!settings) settings = new SiteSettings({})
+  const existingCoupon = await Coupon.findOne({ code: code.toUpperCase() });
+  if (existingCoupon) {
+    throw new ValidationError("Coupon code already exists");
+  }
 
-  settings.whatsappNumber = req.body.whatsappNumber ?? settings.whatsappNumber
-  settings.whatsappMessage = req.body.whatsappMessage ?? settings.whatsappMessage
-  settings.operationalCost = Number(req.body.operationalCost ?? settings.operationalCost)
-  await settings.save()
+  const coupon = await Coupon.create({
+    code: code.toUpperCase(),
+    discountType,
+    discountValue: parseFloat(discountValue),
+    maxDiscount: maxDiscount ? parseFloat(maxDiscount) : null,
+    minPurchase: minPurchase ? parseFloat(minPurchase) : 0,
+    validFrom: new Date(validFrom),
+    validUntil: new Date(validUntil),
+    applicableBooks: applicableBooks || [],
+    applicableGenres: applicableGenres || [],
+    createdBy: req.user.userId,
+  });
 
-  res.json(new ApiResponse(200, { settings }, 'Settings updated'))
-}
+  res.status(201).json({
+    success: true,
+    message: "Coupon created successfully",
+    coupon,
+  });
+});
 
-export const getReviewQueue = async (req, res) => {
-  const reviews = await Review.find().populate('book', 'title').populate('user', 'name').sort({ createdAt: -1 })
-  res.json(new ApiResponse(200, { reviews }, 'Review queue fetched'))
-}
+export const getCoupons = asyncHandler(async (req, res) => {
+  const { page = 1, limit = 10, active } = req.query;
+
+  const filter = {};
+  if (active === "true") {
+    filter.isActive = true;
+    const now = new Date();
+    filter.validFrom = { $lte: now };
+    filter.validUntil = { $gte: now };
+  }
+
+  const pageNum = parseInt(page);
+  const limitNum = parseInt(limit);
+  const skip = (pageNum - 1) * limitNum;
+
+  const coupons = await Coupon.find(filter)
+    .skip(skip)
+    .limit(limitNum)
+    .sort({ createdAt: -1 });
+
+  const total = await Coupon.countDocuments(filter);
+
+  res.json({
+    success: true,
+    coupons,
+    pagination: {
+      total,
+      page: pageNum,
+      limit: limitNum,
+      pages: Math.ceil(total / limitNum),
+    },
+  });
+});
+
+export const updateCoupon = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const {
+    code,
+    discountType,
+    discountValue,
+    maxDiscount,
+    minPurchase,
+    validUntil,
+    isActive,
+  } = req.body;
+
+  const coupon = await Coupon.findByIdAndUpdate(
+    id,
+    {
+      ...(code && { code: code.toUpperCase() }),
+      ...(discountType && { discountType }),
+      ...(discountValue && { discountValue: parseFloat(discountValue) }),
+      ...(maxDiscount !== undefined && {
+        maxDiscount: maxDiscount ? parseFloat(maxDiscount) : null,
+      }),
+      ...(minPurchase !== undefined && {
+        minPurchase: parseFloat(minPurchase),
+      }),
+      ...(validUntil && { validUntil: new Date(validUntil) }),
+      ...(isActive !== undefined && { isActive }),
+    },
+    { new: true },
+  );
+
+  if (!coupon) {
+    throw new NotFoundError("Coupon");
+  }
+
+  res.json({
+    success: true,
+    message: "Coupon updated successfully",
+    coupon,
+  });
+});
+
+export const deleteCoupon = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const coupon = await Coupon.findByIdAndDelete(id);
+
+  if (!coupon) {
+    throw new NotFoundError("Coupon");
+  }
+
+  res.json({
+    success: true,
+    message: "Coupon deleted successfully",
+  });
+});
+
+export const getMonthlySalesReport = asyncHandler(async (req, res) => {
+  const monthlySales = await Order.aggregate([
+    { $match: { status: "Delivered" } },
+    {
+      $group: {
+        _id: {
+          year: { $year: "$createdAt" },
+          month: { $month: "$createdAt" },
+        },
+        revenue: { $sum: "$totalAmount" },
+        expenses: { $sum: 0 },
+      },
+    },
+    { $sort: { "_id.year": 1, "_id.month": 1 } },
+  ]);
+
+  const profit = monthlySales.map((item) => ({
+    ...item,
+    profit: item.revenue - item.expenses,
+  }));
+
+  res.json({
+    success: true,
+    monthlySales: profit,
+  });
+});
+
+export const getOrderTracking = asyncHandler(async (req, res) => {
+  const { status, page = 1, limit = 20 } = req.query;
+
+  const filter = {};
+  if (status) {
+    filter.status = status;
+  }
+
+  const pageNum = parseInt(page);
+  const limitNum = parseInt(limit);
+  const skip = (pageNum - 1) * limitNum;
+
+  const orders = await Order.find(filter)
+    .populate("user", "firstName lastName email")
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limitNum);
+
+  const total = await Order.countDocuments(filter);
+
+  res.json({
+    success: true,
+    orders,
+    pagination: {
+      total,
+      page: pageNum,
+      limit: limitNum,
+      pages: Math.ceil(total / limitNum),
+    },
+  });
+});

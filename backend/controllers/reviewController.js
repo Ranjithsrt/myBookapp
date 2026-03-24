@@ -1,109 +1,272 @@
-import Review from '../models/Review.js'
-import Book from '../models/Book.js'
-import { ApiError } from '../utils/ApiError.js'
-import { ApiResponse } from '../utils/ApiResponse.js'
+import Review from "../models/Review.js";
+import Book from "../models/Book.js";
+import {
+  NotFoundError,
+  ValidationError,
+  ConflictError,
+} from "../utils/ApiError.js";
+import { asyncHandler } from "../middlewares/errorHandler.js";
 
-const syncBookRating = async (bookId) => {
-  const stats = await Review.aggregate([
-    { $match: { book: bookId, status: 'Approved' } },
-    { $group: { _id: '$book', avg: { $avg: '$rating' }, count: { $sum: 1 } } }
-  ])
+export const createReview = asyncHandler(async (req, res) => {
+  const { bookId } = req.params;
+  const { rating, comment } = req.body;
 
-  await Book.findByIdAndUpdate(bookId, {
-    averageRating: stats[0]?.avg || 0,
-    totalReviews: stats[0]?.count || 0
-  })
-}
+  const book = await Book.findById(bookId);
+  if (!book) {
+    throw new NotFoundError("Book");
+  }
 
-export const createReview = async (req, res) => {
-  const payload = {
-    book: req.params.bookId,
+  const existingReview = await Review.findOne({
+    book: bookId,
     user: req.user.userId,
-    rating: req.body.rating,
-    title: req.body.title,
-    body: req.body.body
+  });
+
+  if (existingReview) {
+    throw new ConflictError("You have already reviewed this book");
   }
 
-  const review = await Review.create(payload)
-  await syncBookRating(req.params.bookId)
+  const review = await Review.create({
+    book: bookId,
+    user: req.user.userId,
+    rating: parseInt(rating),
+    comment: comment.trim(),
+  });
 
-  res.status(201).json(new ApiResponse(201, { review }, 'Review created'))
-}
+  await Review.updateBookRating(bookId);
 
-export const getReviews = async (req, res) => {
-  const page = Number(req.query.page || 1)
-  const limit = Number(req.query.limit || 10)
-  const filter = { book: req.params.bookId, status: 'Approved' }
-  if (req.query.rating) filter.rating = Number(req.query.rating)
+  const populatedReview = await Review.findById(review._id).populate(
+    "user",
+    "firstName lastName profileImage",
+  );
 
-  const sortMap = {
-    recent: { createdAt: -1 },
-    helpful: { helpfulCount: -1 },
-    high: { rating: -1 },
-    low: { rating: 1 }
+  res.status(201).json({
+    success: true,
+    message: "Review created successfully",
+    review: populatedReview,
+  });
+});
+
+export const getBookReviews = asyncHandler(async (req, res) => {
+  const { bookId } = req.params;
+  const { page = 1, limit = 10, sort = "newest" } = req.query;
+
+  const book = await Book.findById(bookId);
+  if (!book) {
+    throw new NotFoundError("Book");
   }
 
-  const sort = sortMap[String(req.query.sort || 'recent')] || { createdAt: -1 }
-  const reviews = await Review.find(filter)
-    .populate('user', 'name avatar')
-    .sort(sort)
-    .skip((page - 1) * limit)
-    .limit(limit)
+  const pageNum = parseInt(page);
+  const limitNum = parseInt(limit);
+  const skip = (pageNum - 1) * limitNum;
 
-  res.json(new ApiResponse(200, { reviews, page, limit }, 'Reviews fetched'))
-}
-
-export const updateReview = async (req, res) => {
-  const review = await Review.findById(req.params.id)
-  if (!review) throw new ApiError(404, 'Review not found')
-  if (String(review.user) !== req.user.userId) throw new ApiError(403, 'Forbidden')
-
-  review.rating = req.body.rating ?? review.rating
-  review.title = req.body.title ?? review.title
-  review.body = req.body.body ?? review.body
-  review.status = 'Pending'
-  await review.save()
-
-  await syncBookRating(review.book)
-  res.json(new ApiResponse(200, { review }, 'Review updated'))
-}
-
-export const deleteReview = async (req, res) => {
-  const review = await Review.findById(req.params.id)
-  if (!review) throw new ApiError(404, 'Review not found')
-  if (String(review.user) !== req.user.userId && req.user.role !== 'admin') {
-    throw new ApiError(403, 'Forbidden')
+  let sortOption = {};
+  if (sort === "helpful") {
+    sortOption = { helpful: -1 };
+  } else if (sort === "rating") {
+    sortOption = { rating: -1 };
+  } else {
+    sortOption = { createdAt: -1 };
   }
 
-  await Review.deleteOne({ _id: req.params.id })
-  await syncBookRating(review.book)
-  res.json(new ApiResponse(200, {}, 'Review deleted'))
-}
+  const reviews = await Review.find({
+    book: bookId,
+    status: "Approved",
+    isDeleted: false,
+  })
+    .populate("user", "firstName lastName profileImage")
+    .sort(sortOption)
+    .skip(skip)
+    .limit(limitNum);
 
-export const approveReview = async (req, res) => {
-  const review = await Review.findByIdAndUpdate(req.params.id, { status: 'Approved' }, { new: true })
-  if (!review) throw new ApiError(404, 'Review not found')
-  await syncBookRating(review.book)
-  res.json(new ApiResponse(200, { review }, 'Review approved'))
-}
+  const total = await Review.countDocuments({
+    book: bookId,
+    status: "Approved",
+    isDeleted: false,
+  });
 
-export const rejectReview = async (req, res) => {
-  const review = await Review.findByIdAndUpdate(req.params.id, { status: 'Rejected' }, { new: true })
-  if (!review) throw new ApiError(404, 'Review not found')
-  await syncBookRating(review.book)
-  res.json(new ApiResponse(200, { review }, 'Review rejected'))
-}
+  res.json({
+    success: true,
+    reviews,
+    pagination: {
+      total,
+      page: pageNum,
+      limit: limitNum,
+      pages: Math.ceil(total / limitNum),
+    },
+  });
+});
 
-export const markHelpful = async (req, res) => {
-  const review = await Review.findById(req.params.id)
-  if (!review) throw new ApiError(404, 'Review not found')
+export const updateReview = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { rating, comment } = req.body;
 
-  const voter = req.user.userId
-  if (!review.helpfulVoters.some((id) => String(id) === voter)) {
-    review.helpfulVoters.push(voter)
-    review.helpfulCount += 1
-    await review.save()
+  const review = await Review.findById(id);
+  if (!review) {
+    throw new NotFoundError("Review");
   }
 
-  res.json(new ApiResponse(200, { helpfulCount: review.helpfulCount }, 'Helpful updated'))
-}
+  if (review.user.toString() !== req.user.userId) {
+    throw new ValidationError("Unauthorized to update this review");
+  }
+
+  review.rating = parseInt(rating);
+  review.comment = comment.trim();
+  await review.save();
+
+  await Review.updateBookRating(review.book);
+
+  const updatedReview = await Review.findById(id).populate(
+    "user",
+    "firstName lastName profileImage",
+  );
+
+  res.json({
+    success: true,
+    message: "Review updated successfully",
+    review: updatedReview,
+  });
+});
+
+export const deleteReview = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const review = await Review.findById(id);
+  if (!review) {
+    throw new NotFoundError("Review");
+  }
+
+  if (review.user.toString() !== req.user.userId && req.user.role !== "admin") {
+    throw new ValidationError("Unauthorized to delete this review");
+  }
+
+  review.isDeleted = true;
+  await review.save();
+
+  await Review.updateBookRating(review.book);
+
+  res.json({
+    success: true,
+    message: "Review deleted successfully",
+  });
+});
+
+export const markHelpful = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const review = await Review.findByIdAndUpdate(
+    id,
+    { $inc: { helpful: 1 } },
+    { new: true },
+  );
+
+  if (!review) {
+    throw new NotFoundError("Review");
+  }
+
+  res.json({
+    success: true,
+    message: "Review marked as helpful",
+    review,
+  });
+});
+
+export const markUnhelpful = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const review = await Review.findByIdAndUpdate(
+    id,
+    { $inc: { unhelpful: 1 } },
+    { new: true },
+  );
+
+  if (!review) {
+    throw new NotFoundError("Review");
+  }
+
+  res.json({
+    success: true,
+    message: "Review marked as unhelpful",
+    review,
+  });
+});
+
+export const getPendingReviews = asyncHandler(async (req, res) => {
+  const { page = 1, limit = 10 } = req.query;
+
+  const pageNum = parseInt(page);
+  const limitNum = parseInt(limit);
+  const skip = (pageNum - 1) * limitNum;
+
+  const reviews = await Review.find({ status: "Pending", isDeleted: false })
+    .populate("user", "firstName lastName email")
+    .populate("book", "title author")
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limitNum);
+
+  const total = await Review.countDocuments({
+    status: "Pending",
+    isDeleted: false,
+  });
+
+  res.json({
+    success: true,
+    reviews,
+    pagination: {
+      total,
+      page: pageNum,
+      limit: limitNum,
+      pages: Math.ceil(total / limitNum),
+    },
+  });
+});
+
+export const approveReview = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { note } = req.body;
+
+  const review = await Review.findByIdAndUpdate(
+    id,
+    {
+      status: "Approved",
+      adminNote: note || "",
+    },
+    { new: true },
+  );
+
+  if (!review) {
+    throw new NotFoundError("Review");
+  }
+
+  await Review.updateBookRating(review.book);
+
+  res.json({
+    success: true,
+    message: "Review approved",
+    review,
+  });
+});
+
+export const rejectReview = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { note } = req.body;
+
+  const review = await Review.findByIdAndUpdate(
+    id,
+    {
+      status: "Rejected",
+      adminNote: note || "",
+    },
+    { new: true },
+  );
+
+  if (!review) {
+    throw new NotFoundError("Review");
+  }
+
+  res.json({
+    success: true,
+    message: "Review rejected",
+    review,
+  });
+});

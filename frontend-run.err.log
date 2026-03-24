@@ -1,0 +1,90 @@
+[2m3:35:30 PM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/reviews/69bfd785775cf411922f2264[39m
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+[2m3:35:39 PM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/reviews/69bfd785775cf411922f2264[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1139:18)
+    at afterConnectMultiple (node:net:1714:7)
+[2m3:36:22 PM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/reviews/69bfd785775cf411922f2264[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1139:18)
+    at afterConnectMultiple (node:net:1714:7)
+[2m3:37:10 PM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/reviews/69bfd785775cf411922f2264[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1139:18)
+    at afterConnectMultiple (node:net:1714:7)
+[2m3:37:44 PM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/reviews/69bfd785775cf411922f2264[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1139:18)
+    at afterConnectMultiple (node:net:1714:7)
+[2m3:38:09 PM[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/reviews/69bfd785775cf411922f2264[39m
+AggregateError [ECONNREFUSED]: 
+    at internalConnectMultiple (node:net:1139:18)
+    at afterConnectMultiple (node:net:1714:7)
+[2m3:41:36 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: C:\Users\ranji\Desktop\myBook-App\frontend\src\components\Header.jsx: Adjacent JSX elements must be wrapped in an enclosing tag. Did you want a JSX fragment <>...</>? (264:8)
+
+[0m [90m 262 |[31m             )}
+ [90m 263 |[31m           [33m<[31m[33m/[31m[33mdiv[31m[33m>[31m
+[31m[1m>[22m[31m[90m 264 |[31m         [33m<[31m[33m/[31m[33mdiv[31m[33m>[31m
+ [90m     |[31m         [31m[1m^[22m[31m
+ [90m 265 |[31m       [33m<[31m[33m/[31m[33mdiv[31m[33m>[31m
+ [90m 266 |[31m     [33m<[31m[33m/[31m[33mheader[31m[33m>[31m
+ [90m 267 |[31m   )[33m;[31m[0m[39m
+  Plugin: [35mvite:react-babel[39m
+  File: [36mC:/Users/ranji/Desktop/myBook-App/frontend/src/components/Header.jsx[39m:264:8
+[33m  262|              )}
+  263|            </div>
+  264|          </div>
+     |          ^
+  265|        </div>
+  266|      </header>[39m
+      at constructor (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:365:19)
+      at JSXParserMixin.raise (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:6599:19)
+      at JSXParserMixin.jsxParseElementAt (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4742:18)
+      at JSXParserMixin.jsxParseElement (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4749:17)
+      at JSXParserMixin.parseExprAtom (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4759:19)
+      at JSXParserMixin.parseExprSubscripts (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11081:23)
+      at JSXParserMixin.parseUpdate (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11066:21)
+      at JSXParserMixin.parseMaybeUnary (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11046:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10899:61)
+      at JSXParserMixin.parseExprOps (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10904:23)
+      at JSXParserMixin.parseMaybeConditional (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10881:23)
+      at JSXParserMixin.parseMaybeAssign (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10831:21)
+      at C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10800:39
+      at JSXParserMixin.allowInAnd (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:12426:12)
+      at JSXParserMixin.parseMaybeAssignAllowIn (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10800:17)
+      at JSXParserMixin.parseMaybeAssignAllowInOrVoidPattern (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:12493:17)
+      at JSXParserMixin.parseParenAndDistinguishExpression (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11675:28)
+      at JSXParserMixin.parseExprAtom (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11331:23)
+      at JSXParserMixin.parseExprAtom (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4764:20)
+      at JSXParserMixin.parseExprSubscripts (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11081:23)
+      at JSXParserMixin.parseUpdate (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11066:21)
+      at JSXParserMixin.parseMaybeUnary (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11046:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10899:61)
+      at JSXParserMixin.parseExprOps (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10904:23)
+      at JSXParserMixin.parseMaybeConditional (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10881:23)
+      at JSXParserMixin.parseMaybeAssign (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10831:21)
+      at C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10800:39
+      at JSXParserMixin.allowInAnd (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:12426:12)
+      at JSXParserMixin.parseMaybeAssignAllowIn (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10800:17)
+      at JSXParserMixin.parseConditional (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10891:30)
+      at JSXParserMixin.parseMaybeConditional (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10885:17)
+      at JSXParserMixin.parseMaybeAssign (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10831:21)
+      at JSXParserMixin.parseExpressionBase (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10784:23)
+      at C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10780:39
+      at JSXParserMixin.allowInAnd (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:12426:12)
+      at JSXParserMixin.parseExpression (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10780:17)
+      at JSXParserMixin.jsxParseExpressionContainer (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4632:31)
+      at JSXParserMixin.jsxParseElementAt (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4711:36)
+      at JSXParserMixin.jsxParseElementAt (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4698:32)
+      at JSXParserMixin.jsxParseElementAt (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4698:32)
+      at JSXParserMixin.jsxParseElementAt (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4698:32)
+      at JSXParserMixin.jsxParseElement (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4749:17)
+      at JSXParserMixin.parseExprAtom (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:4759:19)
+      at JSXParserMixin.parseExprSubscripts (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11081:23)
+      at JSXParserMixin.parseUpdate (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11066:21)
+      at JSXParserMixin.parseMaybeUnary (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:11046:23)
+      at JSXParserMixin.parseMaybeUnaryOrPrivate (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10899:61)
+      at JSXParserMixin.parseExprOps (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10904:23)
+      at JSXParserMixin.parseMaybeConditional (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10881:23)
+      at JSXParserMixin.parseMaybeAssign (C:\Users\ranji\Desktop\myBook-App\frontend\node_modules\@babel\parser\lib\index.js:10831:21)

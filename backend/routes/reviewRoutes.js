@@ -1,17 +1,21 @@
-import express from 'express'
-import * as controller from '../controllers/reviewController.js'
-import { verifyToken } from '../middlewares/authMiddleware.js'
-import { isAdmin } from '../middlewares/isAdmin.js'
-import { asyncHandler } from '../middlewares/errorHandler.js'
+import express from 'express';
+import { authenticate, isAdmin } from '../middlewares/authMiddleware.js';
+import { validateReview } from '../middlewares/validation.js';
+import { asyncHandler } from '../middlewares/errorHandler.js';
+import * as reviewController from '../controllers/reviewController.js';
 
-const router = express.Router()
+const router = express.Router();
 
-router.post('/:bookId', verifyToken, asyncHandler(controller.createReview))
-router.get('/:bookId', asyncHandler(controller.getReviews))
-router.put('/:id', verifyToken, asyncHandler(controller.updateReview))
-router.delete('/:id', verifyToken, asyncHandler(controller.deleteReview))
-router.put('/:id/approve', verifyToken, isAdmin, asyncHandler(controller.approveReview))
-router.put('/:id/reject', verifyToken, isAdmin, asyncHandler(controller.rejectReview))
-router.post('/:id/helpful', verifyToken, asyncHandler(controller.markHelpful))
+router.get('/admin/pending', authenticate, isAdmin, reviewController.getPendingReviews);
+router.post('/:id/approve', authenticate, isAdmin, reviewController.approveReview);
+router.post('/:id/reject', authenticate, isAdmin, reviewController.rejectReview);
 
-export default router
+router.post('/:bookId', authenticate, asyncHandler(validateReview), reviewController.createReview);
+router.get('/:bookId', reviewController.getBookReviews);
+router.put('/:id', authenticate, asyncHandler(validateReview), reviewController.updateReview);
+router.delete('/:id', authenticate, reviewController.deleteReview);
+
+router.post('/:id/helpful', reviewController.markHelpful);
+router.post('/:id/unhelpful', reviewController.markUnhelpful);
+
+export default router;

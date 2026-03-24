@@ -1,0 +1,13 @@
+
+> mybook-app-frontend@1.0.0 build
+> vite build
+
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32mΓ£ô[39m 2306 modules transformed.
+x Build failed in 10.67s
+error during build:
+[vite:terser] terser not found. Since Vite v3, terser has become an optional dependency. You need to install it.
+    at loadTerserPath (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:19705:13)
+    at Object.renderChunk (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:19740:27)
+    at file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/node-entry.js:22626:40

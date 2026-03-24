@@ -1,24 +1,44 @@
-import express from 'express'
-import * as controller from '../controllers/adminController.js'
-import { verifyToken } from '../middlewares/authMiddleware.js'
-import { isAdmin } from '../middlewares/isAdmin.js'
-import { asyncHandler } from '../middlewares/errorHandler.js'
+import express from "express";
+import { authenticate, isAdmin } from "../middlewares/authMiddleware.js";
+import { asyncHandler } from "../middlewares/errorHandler.js";
+import * as adminController from "../controllers/adminController.js";
 
-const router = express.Router()
+const router = express.Router();
 
-router.use(verifyToken, isAdmin)
+router.get("/stats", authenticate, isAdmin, adminController.getDashboardStats);
+router.get(
+  "/sales-analytics",
+  authenticate,
+  isAdmin,
+  adminController.getSalesAnalytics,
+);
+router.get("/top-books", authenticate, isAdmin, adminController.getTopBooks);
+router.get(
+  "/monthly-report",
+  authenticate,
+  isAdmin,
+  adminController.getMonthlySalesReport,
+);
+router.get(
+  "/order-tracking",
+  authenticate,
+  isAdmin,
+  adminController.getOrderTracking,
+);
 
-router.get('/stats', asyncHandler(controller.getStats))
-router.get('/orders', asyncHandler(controller.getOrders))
-router.get('/users', asyncHandler(controller.getUsers))
-router.put('/users/:id/ban', asyncHandler(controller.toggleUserBan))
-router.get('/sales/daily', asyncHandler(controller.getDailySales))
-router.get('/sales/monthly', asyncHandler(controller.getMonthlySales))
-router.post('/coupons', asyncHandler(controller.createCoupon))
-router.get('/coupons', asyncHandler(controller.getCoupons))
-router.put('/coupons/:id', asyncHandler(controller.updateCoupon))
-router.delete('/coupons/:id', asyncHandler(controller.deleteCoupon))
-router.post('/settings', asyncHandler(controller.updateSettings))
-router.get('/reviews', asyncHandler(controller.getReviewQueue))
+router.post(
+  "/coupons",
+  authenticate,
+  isAdmin,
+  asyncHandler(adminController.createCoupon),
+);
+router.get("/coupons", authenticate, isAdmin, adminController.getCoupons);
+router.put("/coupons/:id", authenticate, isAdmin, adminController.updateCoupon);
+router.delete(
+  "/coupons/:id",
+  authenticate,
+  isAdmin,
+  adminController.deleteCoupon,
+);
 
-export default router
+export default router;

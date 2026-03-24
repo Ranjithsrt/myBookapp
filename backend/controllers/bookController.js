@@ -1,154 +1,458 @@
-import cloudinary from '../config/cloudinary.js'
-import Book from '../models/Book.js'
-import Review from '../models/Review.js'
-import { ApiError } from '../utils/ApiError.js'
-import { ApiResponse } from '../utils/ApiResponse.js'
+import Book from "../models/Book.js";
+import Review from "../models/Review.js";
+import { NotFoundError, ValidationError } from "../utils/ApiError.js";
+import { asyncHandler } from "../middlewares/errorHandler.js";
+import cloudinary from "../config/cloudinary.js";
 
-const parseFilters = (query) => {
-  const filter = { isDeleted: false }
+const validateImageUpload = (file, label = "Image") => {
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+  const maxSizeBytes = 5 * 1024 * 1024;
 
-  if (query.category) filter.genre = { $in: String(query.category).split(',') }
-  if (query.author) filter.author = { $in: String(query.author).split(',') }
-  if (query.variant) filter['variants.type'] = { $in: String(query.variant).split(',') }
-  if (query.language) filter.language = { $in: String(query.language).split(',') }
+  if (!file) return;
 
-  const min = Number(query.priceMin || 0)
-  const max = Number(query.priceMax || 500000)
-  filter.price = { $gte: min, $lte: max }
-
-  if (query.search) {
-    filter.$text = { $search: String(query.search).trim() }
+  if (!allowedTypes.includes(file.mimetype)) {
+    throw new ValidationError(
+      `${label} must be JPG, PNG, WEBP, or AVIF format`,
+    );
   }
 
-  return filter
-}
+  if (file.size > maxSizeBytes) {
+    throw new ValidationError(`${label} must be 5MB or smaller`);
+  }
+};
 
-const parseSort = (sort) => {
+const uploadToCloudinary = async (filePath, folder) => {
+  try {
+    const result = await cloudinary.uploader.upload(filePath, {
+      folder,
+      resource_type: "auto",
+    });
+    return result.secure_url;
+  } catch (error) {
+    console.error("Cloudinary Upload Error:", error);
+    throw new ValidationError(
+      `Image upload to ${folder} failed: ${error.message || "Unknown error"}.`,
+    );
+  }
+};
+
+export const getBooks = asyncHandler(async (req, res) => {
+  const {
+    search,
+    genre,
+    minPrice,
+    maxPrice,
+    author,
+    variant,
+    page = 1,
+    limit = 12,
+    sort = "newest",
+  } = req.query;
+
+  const parseOptionalNumber = (value) => {
+    if (value === undefined || value === null || value === "") {
+      return null;
+    }
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : NaN;
+  };
+
+  const minPriceNum = parseOptionalNumber(minPrice);
+  const maxPriceNum = parseOptionalNumber(maxPrice);
+  const pageNum = Number.parseInt(page, 10);
+  const limitNum = Number.parseInt(limit, 10);
+
+  if (Number.isNaN(minPriceNum) || Number.isNaN(maxPriceNum)) {
+    throw new ValidationError("Invalid price filter value");
+  }
+
+  if (!Number.isInteger(pageNum) || pageNum < 1) {
+    throw new ValidationError("Page must be a positive integer");
+  }
+
+  if (!Number.isInteger(limitNum) || limitNum < 1 || limitNum > 100) {
+    throw new ValidationError("Limit must be between 1 and 100");
+  }
+
+  if (
+    minPriceNum !== null &&
+    maxPriceNum !== null &&
+    minPriceNum > maxPriceNum
+  ) {
+    throw new ValidationError("Minimum price cannot be greater than maximum price");
+  }
+
+  const filter = { isDeleted: false, isActive: true };
+
+  if (search) {
+    filter.$or = [
+      { title: { $regex: search, $options: "i" } },
+      { author: { $regex: search, $options: "i" } },
+    ];
+  }
+
+  if (genre && genre !== "All") {
+    filter.genre = genre;
+  }
+
+  if (minPriceNum !== null || maxPriceNum !== null) {
+    filter.price = {};
+    if (minPriceNum !== null) filter.price.$gte = minPriceNum;
+    if (maxPriceNum !== null) filter.price.$lte = maxPriceNum;
+  }
+
+  if (author) {
+    filter.author = { $regex: author, $options: "i" };
+  }
+
+  if (variant) {
+    filter.variant = variant;
+  }
+
+  const skip = (pageNum - 1) * limitNum;
+
+  let sortOption = {};
   switch (sort) {
-    case 'price_asc': return { price: 1 }
-    case 'price_desc': return { price: -1 }
-    case 'newest': return { createdAt: -1 }
-    case 'popular': return { totalSales: -1 }
-    case 'topRated': return { averageRating: -1 }
-    default: return { createdAt: -1 }
-  }
-}
-
-const uploadBookImages = async (files = {}) => {
-  const allowed = ['image/jpeg', 'image/png']
-  const keys = ['front', 'inside', 'back']
-  const images = { front: '', inside: '', back: '' }
-
-  for (const key of keys) {
-    const file = files[key]
-    if (!file) continue
-    if (!allowed.includes(file.mimetype)) throw new ApiError(400, `Invalid ${key} image type`)
-    if (file.size > 5 * 1024 * 1024) throw new ApiError(400, `${key} image exceeds 5MB`)
-
-    const result = await cloudinary.uploader.upload(file.tempFilePath, {
-      folder: 'bookstore/books'
-    })
-    images[key] = result.secure_url
+    case "priceLow":
+      sortOption = { price: 1 };
+      break;
+    case "priceHigh":
+      sortOption = { price: -1 };
+      break;
+    case "rating":
+      sortOption = { rating: -1 };
+      break;
+    case "newest":
+    default:
+      sortOption = { createdAt: -1 };
+      break;
   }
 
-  return images
-}
+  const books = await Book.aggregate([
+    { $match: filter },
+    { $sort: sortOption },
+    { $skip: skip },
+    { $limit: limitNum },
+  ]);
 
-export const getBooks = async (req, res) => {
-  const page = Number(req.query.page || 1)
-  const limit = Number(req.query.limit || 12)
-  const skip = (page - 1) * limit
-  const filter = parseFilters(req.query)
-  const sort = parseSort(req.query.sort)
+  const totalResult = await Book.aggregate([
+    { $match: filter },
+    { $count: "total" },
+  ]);
+  const total = totalResult[0]?.total || 0;
 
-  const [items, total] = await Promise.all([
-    Book.find(filter).sort(sort).skip(skip).limit(limit),
-    Book.countDocuments(filter)
-  ])
+  res.json({
+    success: true,
+    books,
+    pagination: {
+      total,
+      page: pageNum,
+      limit: limitNum,
+      pages: Math.ceil(total / limitNum),
+    },
+  });
+});
 
-  res.json(new ApiResponse(200, {
-    books: items,
-    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }
-  }, 'Books fetched'))
-}
+export const getBook = asyncHandler(async (req, res) => {
+  const { id } = req.params;
 
-export const getBookById = async (req, res) => {
-  const book = await Book.findOne({ _id: req.params.id, isDeleted: false })
-  if (!book) throw new ApiError(404, 'Book not found')
+  const book = await Book.findById(id).populate(
+    "relatedBooks",
+    "title author price images.frontCover rating",
+  );
 
-  const [summary] = await Review.aggregate([
-    { $match: { book: book._id, status: 'Approved' } },
+  if (!book || book.isDeleted) {
+    throw new NotFoundError("Book");
+  }
+
+  const reviews = await Review.find({
+    book: id,
+    status: "Approved",
+    isDeleted: false,
+  })
+    .populate("user", "firstName lastName profileImage")
+    .sort({ createdAt: -1 });
+
+  res.json({
+    success: true,
+    book: {
+      ...book.toObject(),
+      reviews,
+    },
+  });
+});
+
+export const getFeaturedBooks = asyncHandler(async (req, res) => {
+  const books = await Book.find({
+    featured: true,
+    isDeleted: false,
+    isActive: true,
+  })
+    .limit(8)
+    .sort({ createdAt: -1 });
+
+  res.json({
+    success: true,
+    books,
+  });
+});
+
+export const getBestSellers = asyncHandler(async (req, res) => {
+  const books = await Book.find({
+    bestSeller: true,
+    isDeleted: false,
+    isActive: true,
+  })
+    .limit(10)
+    .sort({ rating: -1 });
+
+  res.json({
+    success: true,
+    books,
+  });
+});
+
+export const createBook = asyncHandler(async (req, res) => {
+  const {
+    title,
+    author,
+    description,
+    genre,
+    price,
+    discountPrice,
+    isbn,
+    publisher,
+    publishedDate,
+    pages,
+    language,
+    stock,
+    variant,
+    youtubeTrailer,
+    featured,
+    bestSeller,
+  } = req.body;
+
+  let images = {
+    frontCover: "",
+    insideView: "",
+    backCover: "",
+  };
+
+  if (req.files) {
+    if (req.files.frontCover) {
+      validateImageUpload(req.files.frontCover, "Front cover");
+      images.frontCover = await uploadToCloudinary(
+        req.files.frontCover.tempFilePath,
+        "mybookapp/covers",
+      );
+    }
+
+    if (req.files.insideView) {
+      validateImageUpload(req.files.insideView, "Inside view");
+      images.insideView = await uploadToCloudinary(
+        req.files.insideView.tempFilePath,
+        "mybookapp/previews",
+      );
+    }
+
+    if (req.files.backCover) {
+      validateImageUpload(req.files.backCover, "Back cover");
+      images.backCover = await uploadToCloudinary(
+        req.files.backCover.tempFilePath,
+        "mybookapp/covers",
+      );
+    }
+  }
+
+  const book = await Book.create({
+    title: title.trim(),
+    author: author.trim(),
+    description: description || "",
+    genre,
+    price: parseFloat(price),
+    discountPrice: discountPrice ? parseFloat(discountPrice) : null,
+    isbn,
+    publisher: publisher || "",
+    publishedDate: publishedDate || null,
+    pages: pages || 0,
+    language,
+    stock: parseInt(stock),
+    variant,
+    images,
+    youtubeTrailer: youtubeTrailer || "",
+    featured: featured || false,
+    bestSeller: bestSeller || false,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: "Book created successfully",
+    book,
+  });
+});
+
+export const updateBook = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const {
+    title,
+    author,
+    description,
+    genre,
+    price,
+    discountPrice,
+    isbn,
+    publisher,
+    publishedDate,
+    pages,
+    language,
+    stock,
+    variant,
+    youtubeTrailer,
+    featured,
+    bestSeller,
+  } = req.body;
+
+  const book = await Book.findById(id);
+  if (!book) {
+    throw new NotFoundError("Book");
+  }
+
+  let images = book.images;
+
+  if (req.files) {
+    if (req.files.frontCover) {
+      validateImageUpload(req.files.frontCover, "Front cover");
+      const frontCoverResult = await cloudinary.uploader.upload(
+        req.files.frontCover.tempFilePath,
+        {
+          folder: "mybookapp/covers",
+          resource_type: "auto",
+        },
+      );
+      images.frontCover = frontCoverResult.secure_url;
+    }
+
+    if (req.files.insideView) {
+      validateImageUpload(req.files.insideView, "Inside view");
+      const insideViewResult = await cloudinary.uploader.upload(
+        req.files.insideView.tempFilePath,
+        {
+          folder: "mybookapp/previews",
+          resource_type: "auto",
+        },
+      );
+      images.insideView = insideViewResult.secure_url;
+    }
+
+    if (req.files.backCover) {
+      validateImageUpload(req.files.backCover, "Back cover");
+      const backCoverResult = await cloudinary.uploader.upload(
+        req.files.backCover.tempFilePath,
+        {
+          folder: "mybookapp/covers",
+          resource_type: "auto",
+        },
+      );
+      images.backCover = backCoverResult.secure_url;
+    }
+  }
+
+  const updatedBook = await Book.findByIdAndUpdate(
+    id,
     {
-      $group: {
-        _id: '$book',
-        averageRating: { $avg: '$rating' },
-        totalReviews: { $sum: 1 }
-      }
-    }
-  ])
+      ...(title && { title: title.trim() }),
+      ...(author && { author: author.trim() }),
+      ...(description && { description }),
+      ...(genre && { genre }),
+      ...(price && { price: parseFloat(price) }),
+      ...(discountPrice !== undefined && {
+        discountPrice: discountPrice ? parseFloat(discountPrice) : null,
+      }),
+      ...(isbn && { isbn }),
+      ...(publisher && { publisher }),
+      ...(publishedDate && { publishedDate }),
+      ...(pages && { pages: parseInt(pages) }),
+      ...(language && { language }),
+      ...(stock !== undefined && { stock: parseInt(stock) }),
+      ...(variant && { variant }),
+      ...(youtubeTrailer && { youtubeTrailer }),
+      ...(featured !== undefined && { featured }),
+      ...(bestSeller !== undefined && { bestSeller }),
+      images,
+    },
+    { new: true },
+  );
 
-  res.json(new ApiResponse(200, { book, reviewSummary: summary || { averageRating: 0, totalReviews: 0 } }, 'Book fetched'))
-}
+  res.json({
+    success: true,
+    message: "Book updated successfully",
+    book: updatedBook,
+  });
+});
 
-export const createBook = async (req, res) => {
-  const body = { ...req.body }
-  if (typeof body.genre === 'string') body.genre = JSON.parse(body.genre)
-  if (typeof body.language === 'string') body.language = JSON.parse(body.language)
-  if (typeof body.variants === 'string') body.variants = JSON.parse(body.variants)
+export const deleteBook = asyncHandler(async (req, res) => {
+  const { id } = req.params;
 
-  const images = await uploadBookImages(req.files)
+  const book = await Book.findByIdAndUpdate(
+    id,
+    { isDeleted: true },
+    { new: true },
+  );
 
-  const book = await Book.create({ ...body, images })
-  res.status(201).json(new ApiResponse(201, { book }, 'Book created'))
-}
-
-export const updateBook = async (req, res) => {
-  const payload = { ...req.body }
-  if (typeof payload.genre === 'string') payload.genre = JSON.parse(payload.genre)
-  if (typeof payload.language === 'string') payload.language = JSON.parse(payload.language)
-  if (typeof payload.variants === 'string') payload.variants = JSON.parse(payload.variants)
-
-  const images = await uploadBookImages(req.files)
-  const merged = { ...payload }
-  if (images.front || images.inside || images.back) {
-    const current = await Book.findById(req.params.id)
-    merged.images = {
-      front: images.front || current?.images?.front || '',
-      inside: images.inside || current?.images?.inside || '',
-      back: images.back || current?.images?.back || ''
-    }
+  if (!book) {
+    throw new NotFoundError("Book");
   }
 
-  const book = await Book.findByIdAndUpdate(req.params.id, merged, { new: true })
-  if (!book) throw new ApiError(404, 'Book not found')
-  res.json(new ApiResponse(200, { book }, 'Book updated'))
-}
+  res.json({
+    success: true,
+    message: "Book deleted successfully",
+  });
+});
 
-export const deleteBook = async (req, res) => {
-  const book = await Book.findByIdAndUpdate(req.params.id, { isDeleted: true }, { new: true })
-  if (!book) throw new ApiError(404, 'Book not found')
-  res.json(new ApiResponse(200, { bookId: book._id }, 'Book deleted'))
-}
+export const getGenres = asyncHandler(async (req, res) => {
+  const genres = await Book.distinct("genre", {
+    isDeleted: false,
+    isActive: true,
+  });
 
-export const getCategories = async (req, res) => {
-  const categories = await Book.distinct('genre', { isDeleted: false })
-  res.json(new ApiResponse(200, { categories }, 'Categories fetched'))
-}
+  res.json({
+    success: true,
+    genres: genres.sort(),
+  });
+});
 
-export const getAuthors = async (req, res) => {
-  const page = Number(req.query.page || 1)
-  const limit = Number(req.query.limit || 20)
-  const search = String(req.query.search || '').trim()
+export const getCategory = asyncHandler(async (req, res) => {
+  const variants = await Book.distinct("variant", {
+    isDeleted: false,
+    isActive: true,
+  });
 
-  const pipeline = [
-    { $match: { isDeleted: false } },
-    { $group: { _id: '$author' } },
-    ...(search ? [{ $match: { _id: { $regex: search, $options: 'i' } } }] : []),
-    { $sort: { _id: 1 } },
-    { $skip: (page - 1) * limit },
-    { $limit: limit }
-  ]
+  res.json({
+    success: true,
+    variants: variants.sort(),
+  });
+});
 
-  const authors = (await Book.aggregate(pipeline)).map((x) => x._id)
-  res.json(new ApiResponse(200, { authors, page, limit }, 'Authors fetched'))
-}
+export const getPriceRange = asyncHandler(async (req, res) => {
+  const books = await Book.find({ isDeleted: false, isActive: true })
+    .select("price")
+    .sort({ price: 1 });
+
+  if (books.length === 0) {
+    return res.json({
+      success: true,
+      minPrice: 0,
+      maxPrice: 0,
+    });
+  }
+
+  const prices = books.map((b) => b.price);
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+
+  res.json({
+    success: true,
+    minPrice,
+    maxPrice,
+  });
+});

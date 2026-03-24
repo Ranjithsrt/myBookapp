@@ -1,0 +1,59 @@
+
+> mybook-app-frontend@1.0.0 dev
+> vite
+
+
+  [32m[1mVITE[22m v5.4.21[39m  [2mready in [0m[1m777[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+[2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m
+[2m12:40:10 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/ProfilePage.jsx, /src/pages/SettingsPage.jsx, /src/pages/FeedbackPage.jsx, /src/components/Header.jsx, /src/pages/BookDetailsPage.jsx, /src/pages/PaymentPage.jsx, /src/pages/AdminDashboardPage.jsx, /src/pages/ContactPage.jsx, /src/pages/ResetPasswordPage.jsx, /src/pages/OrdersPage.jsx, /src/pages/RegisterPage.jsx, /src/pages/BillingPage.jsx, /src/pages/ForgotPasswordPage.jsx, /src/pages/CheckoutPage.jsx, /src/pages/LoginPage.jsx, /src/pages/VerifyOtpPage.jsx, /src/pages/HomePage.jsx, /src/components/ChatBotWidget.jsx, /src/pages/FavoritesPage.jsx, /src/pages/CartPage.jsx[22m
+[2m12:40:27 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/ProfilePage.jsx, /src/pages/SettingsPage.jsx, /src/pages/FeedbackPage.jsx, /src/components/Header.jsx, /src/pages/BookDetailsPage.jsx[22m
+[2m12:40:35 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/ProfilePage.jsx, /src/pages/SettingsPage.jsx, /src/pages/FeedbackPage.jsx, /src/components/Header.jsx, /src/pages/BookDetailsPage.jsx, /src/pages/PaymentPage.jsx, /src/pages/AdminDashboardPage.jsx, /src/pages/ContactPage.jsx, /src/pages/ResetPasswordPage.jsx, /src/pages/OrdersPage.jsx, /src/pages/RegisterPage.jsx, /src/pages/BillingPage.jsx, /src/pages/ForgotPasswordPage.jsx, /src/pages/CheckoutPage.jsx, /src/pages/LoginPage.jsx, /src/pages/VerifyOtpPage.jsx, /src/pages/HomePage.jsx, /src/components/ChatBotWidget.jsx[22m
+[2m12:40:50 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/contexts/ThemeContext.jsx, /src/styles/globals.css[22m
+[2m12:40:51 PM[22m [36m[1m[vite][22m[39m [33mhmr invalidate [39m[2m/src/contexts/ThemeContext.jsx[22m Could not Fast Refresh ("useTheme" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m12:40:51 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/SettingsPage.jsx, /src/components/Header.jsx[22m
+[2m12:40:58 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/contexts/ThemeContext.jsx, /src/styles/globals.css[22m
+[2m12:40:59 PM[22m [36m[1m[vite][22m[39m [33mhmr invalidate [39m[2m/src/contexts/ThemeContext.jsx[22m Could not Fast Refresh ("useTheme" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m12:40:59 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/SettingsPage.jsx, /src/components/Header.jsx[22m
+[2m12:41:12 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/ProfilePage.jsx, /src/pages/SettingsPage.jsx, /src/components/Header.jsx, /src/pages/FeedbackPage.jsx, /src/pages/BookDetailsPage.jsx[22m
+[2m12:41:21 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/SettingsPage.jsx, /src/styles/globals.css[22m
+[2m12:41:21 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/SettingsPage.jsx, /src/styles/globals.css[22m
+[2m12:47:35 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/ProfilePage.jsx, /src/pages/SettingsPage.jsx, /src/pages/FeedbackPage.jsx, /src/components/Header.jsx, /src/pages/BookDetailsPage.jsx, /src/pages/PaymentPage.jsx, /src/pages/AdminDashboardPage.jsx, /src/pages/ContactPage.jsx, /src/pages/ResetPasswordPage.jsx, /src/pages/OrdersPage.jsx, /src/pages/RegisterPage.jsx, /src/pages/BillingPage.jsx, /src/pages/ForgotPasswordPage.jsx, /src/pages/CheckoutPage.jsx, /src/pages/LoginPage.jsx, /src/pages/VerifyOtpPage.jsx, /src/pages/HomePage.jsx, /src/components/ChatBotWidget.jsx, /src/pages/FavoritesPage.jsx, /src/pages/CartPage.jsx, /src/contexts/ThemeContext.jsx[22m
+[2m12:47:36 PM[22m [36m[1m[vite][22m[39m [33mhmr invalidate [39m[2m/src/contexts/ThemeContext.jsx[22m Could not Fast Refresh ("useTheme" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m12:47:36 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/SettingsPage.jsx, /src/components/Header.jsx[22m
+[2m12:47:43 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/ProfilePage.jsx, /src/pages/SettingsPage.jsx, /src/pages/FeedbackPage.jsx, /src/components/Header.jsx, /src/pages/BookDetailsPage.jsx[22m
+[2m12:47:50 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/contexts/ThemeContext.jsx, /src/styles/globals.css[22m
+[2m12:47:50 PM[22m [36m[1m[vite][22m[39m [33mhmr invalidate [39m[2m/src/contexts/ThemeContext.jsx[22m Could not Fast Refresh ("useTheme" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m12:47:50 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/SettingsPage.jsx, /src/components/Header.jsx[22m
+[2m12:47:58 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/ProfilePage.jsx, /src/pages/SettingsPage.jsx, /src/components/Header.jsx, /src/pages/FeedbackPage.jsx, /src/pages/BookDetailsPage.jsx[22m
+[2m12:54:23 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Header.jsx, /src/styles/globals.css[22m
+[2m12:58:22 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css, /src/pages/ProfilePage.jsx, /src/pages/SettingsPage.jsx, /src/pages/FeedbackPage.jsx, /src/components/Header.jsx, /src/pages/BookDetailsPage.jsx, /src/pages/PaymentPage.jsx, /src/pages/AdminDashboardPage.jsx, /src/pages/ContactPage.jsx, /src/pages/ResetPasswordPage.jsx, /src/pages/OrdersPage.jsx, /src/pages/RegisterPage.jsx, /src/pages/BillingPage.jsx, /src/pages/ForgotPasswordPage.jsx, /src/pages/CheckoutPage.jsx, /src/pages/LoginPage.jsx, /src/pages/VerifyOtpPage.jsx, /src/pages/HomePage.jsx, /src/components/ChatBotWidget.jsx[22m
+[2m1:32:20 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/LoginPage.jsx, /src/styles/globals.css[22m
+[2m1:32:28 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css[22m
+[2m3:24:53 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/styles/globals.css[22m
+[2m3:41:36 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Header.jsx, /src/styles/globals.css[22m
+[2m3:42:01 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Header.jsx, /src/styles/globals.css[22m
+[2m3:56:59 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AdminDashboardPage.jsx, /src/styles/globals.css[22m
+[2m4:01:44 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AdminDashboardPage.jsx[22m
+[2m4:02:46 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/LoginPage.jsx, /src/styles/globals.css[22m
+[2m4:08:42 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AdminDashboardPage.jsx, /src/styles/globals.css[22m
+[2m4:18:36 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/LoginPage.jsx, /src/styles/globals.css[22m
+[2m4:19:01 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ChatBotWidget.jsx, /src/styles/globals.css[22m
+[2m4:19:54 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AdminDashboardPage.jsx, /src/styles/globals.css[22m
+[2m4:25:05 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ChatBotWidget.jsx, /src/styles/globals.css[22m
+[2m4:25:05 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ChatBotWidget.jsx, /src/styles/globals.css[22m
+[2m4:38:36 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ChatBotWidget.jsx, /src/styles/globals.css[22m
+[2m4:39:02 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/BookDetailsPage.jsx, /src/styles/globals.css[22m
+[2m4:43:42 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ChatBotWidget.jsx, /src/styles/globals.css[22m
+[2m4:43:56 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/BookDetailsPage.jsx, /src/styles/globals.css[22m
+[2m4:55:30 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AdminDashboardPage.jsx, /src/styles/globals.css[22m
+[2m4:55:46 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AdminDashboardPage.jsx, /src/styles/globals.css[22m
+[2m7:06:25 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/ChatBotWidget.jsx, /src/styles/globals.css[22m
+[2m7:07:15 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/HomePage.jsx, /src/styles/globals.css[22m
+[2m7:07:37 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Footer.jsx, /src/styles/globals.css[22m
+[2m7:07:54 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/styles/globals.css[22m
+[2m7:08:32 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/pages/AdminDashboardPage.jsx, /src/styles/globals.css[22m
+[2m7:08:41 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Layout.jsx, /src/styles/globals.css[22m
+[2m7:08:53 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Loading.jsx, /src/styles/globals.css[22m

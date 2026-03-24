@@ -1,19 +1,33 @@
-import express from 'express'
-import fileUpload from 'express-fileupload'
-import * as controller from '../controllers/bookController.js'
-import { verifyToken } from '../middlewares/authMiddleware.js'
-import { isAdmin } from '../middlewares/isAdmin.js'
-import { asyncHandler } from '../middlewares/errorHandler.js'
+import express from "express";
+import { authenticate, isAdmin } from "../middlewares/authMiddleware.js";
+import { validateBook } from "../middlewares/validation.js";
+import { asyncHandler } from "../middlewares/errorHandler.js";
+import * as bookController from "../controllers/bookController.js";
 
-const router = express.Router()
+const router = express.Router();
 
-router.get('/', asyncHandler(controller.getBooks))
-router.get('/categories', asyncHandler(controller.getCategories))
-router.get('/authors', asyncHandler(controller.getAuthors))
-router.get('/:id', asyncHandler(controller.getBookById))
+router.get("/genres", bookController.getGenres);
+router.get("/variants", bookController.getCategory);
+router.get("/price-range", bookController.getPriceRange);
+router.get("/featured", bookController.getFeaturedBooks);
+router.get("/best-sellers", bookController.getBestSellers);
+router.get("/", bookController.getBooks);
+router.get("/:id", bookController.getBook);
 
-router.post('/', verifyToken, isAdmin, fileUpload({ useTempFiles: true, tempFileDir: '/tmp' }), asyncHandler(controller.createBook))
-router.put('/:id', verifyToken, isAdmin, fileUpload({ useTempFiles: true, tempFileDir: '/tmp' }), asyncHandler(controller.updateBook))
-router.delete('/:id', verifyToken, isAdmin, asyncHandler(controller.deleteBook))
+router.post(
+  "/",
+  authenticate,
+  isAdmin,
+  asyncHandler(validateBook),
+  bookController.createBook,
+);
+router.put(
+  "/:id",
+  authenticate,
+  isAdmin,
+  asyncHandler(validateBook),
+  bookController.updateBook,
+);
+router.delete("/:id", authenticate, isAdmin, bookController.deleteBook);
 
-export default router
+export default router;

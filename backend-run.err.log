@@ -1,0 +1,73 @@
+CastError details: {
+  path: 'price',
+  value: { '$lte': 899 },
+  kind: 'Number',
+  stringValue: `"{ '$lte': 899 }"`,
+  message: `Cast to Number failed for value "{ '$lte': 899 }" (type Object) at path "price" for model "Book"`
+}
+CastError details: {
+  path: 'price',
+  value: { '$lte': 899 },
+  kind: 'Number',
+  stringValue: `"{ '$lte': 899 }"`,
+  message: `Cast to Number failed for value "{ '$lte': 899 }" (type Object) at path "price" for model "Book"`
+}
+Error sending email: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials 98e67ed59e1d1-35bd40e4c41sm9716167a91.10 - gsmtp
+Error sending email: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials d9443c01a7336-2b08354bce3sm122054935ad.32 - gsmtp
+Error sending email: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials d9443c01a7336-2b08368ea1bsm127240265ad.68 - gsmtp
+Error sending email: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials d9443c01a7336-2b08365535bsm101447575ad.50 - gsmtp
+C:\Users\ranji\Desktop\myBook-App\backend\node_modules\bson\lib\bson.cjs:2669
+            throw new BSONError('hex string must be 24 characters');
+                  ^
+
+BSONError: hex string must be 24 characters
+    at ObjectId.createFromHexString (C:\Users\ranji\Desktop\myBook-App\backend\node_modules\bson\lib\bson.cjs:2669:19)
+    at reviewSchema.statics.updateBookRating (file:///C:/Users/ranji/Desktop/myBook-App/backend/models/Review.js:61:39)
+    at model.<anonymous> (file:///C:/Users/ranji/Desktop/myBook-App/backend/models/Review.js:84:20)
+    at next (C:\Users\ranji\Desktop\myBook-App\backend\node_modules\kareem\index.js:268:35)
+    at Kareem.execPost (C:\Users\ranji\Desktop\myBook-App\backend\node_modules\kareem\index.js:296:3)
+    at _cb (C:\Users\ranji\Desktop\myBook-App\backend\node_modules\kareem\index.js:420:15)
+    at C:\Users\ranji\Desktop\myBook-App\backend\node_modules\mongoose\lib\model.js:552:5
+    at C:\Users\ranji\Desktop\myBook-App\backend\node_modules\mongoose\lib\model.js:375:14
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+
+Node.js v23.11.0
+AI API Error: 400 {"error":{"message":"The model `mixtral-8x7b-32768` has been decommissioned and is no longer supported. Please refer to https://console.groq.com/docs/deprecations for a recommendation on which model to use instead.","type":"invalid_request_error","code":"model_decommissioned"}}
+BadRequestError: 400 {"error":{"message":"The model `mixtral-8x7b-32768` has been decommissioned and is no longer supported. Please refer to https://console.groq.com/docs/deprecations for a recommendation on which model to use instead.","type":"invalid_request_error","code":"model_decommissioned"}}
+    at APIError.generate (file:///C:/Users/ranji/Desktop/myBook-App/backend/node_modules/groq-sdk/core/error.mjs:36:20)
+    at Groq.makeStatusError (file:///C:/Users/ranji/Desktop/myBook-App/backend/node_modules/groq-sdk/client.mjs:124:32)
+    at Groq.makeRequest (file:///C:/Users/ranji/Desktop/myBook-App/backend/node_modules/groq-sdk/client.mjs:266:30)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async generateAIResponse (file:///C:/Users/ranji/Desktop/myBook-App/backend/utils/aiClient.js:53:26)
+    at async chatWithBot (file:///C:/Users/ranji/Desktop/myBook-App/backend/controllers/chatbotController.js:27:22) {
+  status: 400,
+  headers: Headers {
+    date: 'Mon, 23 Mar 2026 10:52:07 GMT',
+    'content-type': 'application/json',
+    'content-length': '279',
+    connection: 'keep-alive',
+    'cache-control': 'private, max-age=0, no-store, no-cache, must-revalidate',
+    server: 'cloudflare',
+    vary: 'Origin',
+    'x-groq-region': 'bom',
+    'x-request-id': 'req_01kmd55kp4ebnr08vsrwnft68q',
+    via: '1.1 google',
+    'cf-cache-status': 'DYNAMIC',
+    'set-cookie': '__cf_bm=4Td_D1iyHODpyHyN_gSId0rP02hhhFwZkyXM08V2Zns-1774263127.7217674-1.0.1.1-NMCNo3VlaANj0MH54qqUmxHEfZMvMVFHxNcXYms2Zdy.XfLj8A7YRhWTCus6q6nDcCzNu7ErH2OP9B2TGnNIbfKbqi0BXtXjL8x2TZTRXele0IAE9J0Lp1LmROf_7Id3; HttpOnly; Secure; Path=/; Domain=groq.com; Expires=Mon, 23 Mar 2026 11:22:07 GMT',
+    'strict-transport-security': 'max-age=15552000',
+    'cf-ray': '9e0ce2844c0d12a3-MAA',
+    'alt-svc': 'h3=":443"; ma=86400'
+  },
+  error: {
+    error: {
+      message: 'The model `mixtral-8x7b-32768` has been decommissioned and is no longer supported. Please refer to https://console.groq.com/docs/deprecations for a recommendation on which model to use instead.',
+      type: 'invalid_request_error',
+      code: 'model_decommissioned'
+    }
+  }
+}
+^C^C

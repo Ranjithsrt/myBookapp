@@ -1,17 +1,22 @@
-import mongoose from 'mongoose'
+import mongoose from "mongoose";
+import dotenv from "dotenv";
 
-export const connectDB = async () => {
-  mongoose.set('strictQuery', true)
-  mongoose.set('sanitizeFilter', true)
-  mongoose.set('strict', true)
+dotenv.config();
+mongoose.set("strictQuery", true);
+mongoose.set("sanitizeFilter", true);
 
-  const uri = process.env.MONGODB_URI
-  if (!uri) throw new Error('MONGODB_URI is missing in environment variables')
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000,
+    });
 
-  const conn = await mongoose.connect(uri, {
-    autoIndex: process.env.NODE_ENV !== 'production'
-  })
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
+    return conn;
+  } catch (error) {
+    console.error(`Error: ${error.message}`);
+    process.exit(1);
+  }
+};
 
-  // eslint-disable-next-line no-console
-  console.log(`MongoDB connected: ${conn.connection.host}`)
-}
+export default connectDB;

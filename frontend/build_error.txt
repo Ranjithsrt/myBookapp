@@ -1,0 +1,25 @@
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32mΓ£ô[39m 2306 modules transformed.
+x Build failed in 4.95s
+error during build:
+src/components/Header.jsx (16:37): "useThemeStore" is not exported by "src/stores/index.js", imported by "src/components/Header.jsx".
+file: C:/Users/ranji/Desktop/myBook-App/frontend/src/components/Header.jsx:16:37
+
+14:   BookOpen,
+15: } from "lucide-react";
+16: import { useAuthStore, useCartStore, useThemeStore } from "../stores/index";
+                                         ^
+17: 
+18: const Header = () => {
+
+    at getRollupError (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/parseAst.js:406:41)
+    at error (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/parseAst.js:402:42)
+    at Module.error (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/node-entry.js:17065:16)
+    at Module.traceVariable (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/node-entry.js:17477:29)
+    at ModuleScope.findVariable (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/node-entry.js:15090:39)
+    at ReturnValueScope.findVariable (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/node-entry.js:5676:38)
+    at FunctionBodyScope.findVariable (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/node-entry.js:5676:38)
+    at Identifier.bind (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/node-entry.js:5450:40)
+    at CallExpression.bind (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/node-entry.js:2832:23)
+    at CallExpression.bind (file:///C:/Users/ranji/Desktop/myBook-App/frontend/node_modules/rollup/dist/es/shared/node-entry.js:12199:15)

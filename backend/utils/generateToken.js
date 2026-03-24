@@ -1,25 +1,23 @@
-import jwt from 'jsonwebtoken'
+import jwt from "jsonwebtoken";
 
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
-  maxAge: 7 * 24 * 60 * 60 * 1000
-}
+export const generateToken = (userId, role = "user") => {
+  return jwt.sign({ userId, role }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRE || "7d",
+  });
+};
 
-export const signJwt = (payload) => {
-  return jwt.sign(payload, process.env.JWT_SECRET, {
-    algorithm: 'HS256',
-    expiresIn: process.env.JWT_EXPIRY || '7d'
-  })
-}
+export const verifyToken = (token) => {
+  try {
+    return jwt.verify(token, process.env.JWT_SECRET);
+  } catch (error) {
+    return null;
+  }
+};
 
-export const setAuthCookie = (res, token) => {
-  res.cookie('token', token, cookieOptions)
-}
-
-export const clearAuthCookie = (res) => {
-  res.clearCookie('token', { ...cookieOptions, maxAge: 0 })
-}
-
-export const verifyJwt = (token) => jwt.verify(token, process.env.JWT_SECRET)
+export const decodeToken = (token) => {
+  try {
+    return jwt.decode(token);
+  } catch (error) {
+    return null;
+  }
+};
